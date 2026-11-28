@@ -183,8 +183,12 @@ void main() {
       expect(s.bikesAt('c-alpen').length, 2);
       // Lookup ignores case, spaces and dashes.
       expect(s.bikeByFrame('abc002')?.contactId, 'c-alpen');
+      // Alpenrad was still being approached: taking bikes makes it a
+      // dépôt-vente dealer.
+      expect(s.contactById('c-alpen')!.status, ContactStatus.depotVente);
+      expect(s.activities.first.message, 'now sells on dépôt-vente');
       expect(
-        s.activities.first.message,
+        s.activities[1].message,
         'received 2 × E-Fatbike 26″ on consignment',
       );
     });
@@ -202,8 +206,8 @@ void main() {
       expect(placed.length, 3);
       expect(s.bikeByFrame('B-1')!.price, 2490);
       expect(
-        s.activities.first.message,
-        'received 3 bikes (2 × Mooi, 1 × Brommer) on consignment',
+        s.activities.map((a) => a.message),
+        contains('received 3 bikes (2 × Mooi, 1 × Brommer) on consignment'),
       );
     });
 
@@ -385,13 +389,11 @@ void main() {
     testWidgets('dashboard shows the follow-up card', (tester) async {
       await pump(tester);
       expect(find.text('Needs follow-up'), findsOneWidget);
-      // Dealers silent for 30+ days: Lago (partner) and Seeland (lead), both
-      // never contacted. TrottiCity (20d) and Rheinrad (12d) are recent.
-      expect(
-        find.text('2 dealers without contact in 30+ days'),
-        findsOneWidget,
-      );
-      expect(find.text('No contact logged yet'), findsNWidgets(2));
+      // Partners silent for 30+ days: Lago, never contacted. TrottiCity
+      // (20d) and Rheinrad (12d) are recent. Seeland is still to approach:
+      // that is the prospects backlog, not a follow-up.
+      expect(find.text('1 partner quiet for 30+ days'), findsOneWidget);
+      expect(find.text('No contact logged yet'), findsOneWidget);
     });
 
     testWidgets('logs a call from the dealer page', (tester) async {

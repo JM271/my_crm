@@ -203,6 +203,18 @@ class Tag extends StatelessWidget {
 (Color, Color) statusColors(ContactStatus status) => switch (status) {
   ContactStatus.klant => (const Color(0xFFE8F1EB), const Color(0xFF397452)),
   ContactStatus.lead => (const Color(0xFFEEF0FA), const Color(0xFF5E6FA8)),
+  ContactStatus.approached => (
+    const Color(0xFFE6F2F4),
+    const Color(0xFF3F7C88),
+  ),
+  ContactStatus.interested => (
+    const Color(0xFFFBF3D9),
+    const Color(0xFF8F6D12),
+  ),
+  ContactStatus.notInterested => (
+    const Color(0xFFF0F0EE),
+    const Color(0xFF7A7A74),
+  ),
   ContactStatus.partner => (const Color(0xFFF3EDF5), const Color(0xFF8A5E99)),
   ContactStatus.depotVente => (
     const Color(0xFFF9EFE4),
@@ -211,14 +223,19 @@ class Tag extends StatelessWidget {
 };
 
 class StatusTag extends StatelessWidget {
-  const StatusTag({super.key, required this.status});
+  const StatusTag({
+    super.key,
+    required this.status,
+    this.kind = ContactKind.dealer,
+  });
 
   final ContactStatus status;
+  final ContactKind kind;
 
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = statusColors(status);
-    return Tag(label: status.label, background: bg, foreground: fg);
+    return Tag(label: status.labelFor(kind), background: bg, foreground: fg);
   }
 }
 

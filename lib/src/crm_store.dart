@@ -113,6 +113,7 @@ class CrmStore extends ChangeNotifier {
       }
     } else {
       _applyJson(jsonDecode(raw) as Map<String, Object?>);
+      if (_advanceContactedLeads()) await _persist();
     }
     moneyCurrency = currency;
     _remote?.cancel();
@@ -175,6 +176,27 @@ class CrmStore extends ChangeNotifier {
   };
 
   Future<void> _persist() => storage.save(jsonEncode(_toJson()));
+
+  /// Shops still "to approach" although a call, visit or email with them is
+  /// logged count as approached (e.g. leads from before the prospect
+  /// stages). True when any changed.
+  bool _advanceContactedLeads() {
+    final contacted = {
+      for (final a in _activities)
+        if (a.isInteraction && a.kind != ActivityKind.note) a.contactId,
+    };
+    var changed = false;
+    for (var i = 0; i < _contacts.length; i++) {
+      final c = _contacts[i];
+      if (!c.isPrivate &&
+          c.status == ContactStatus.lead &&
+          contacted.contains(c.id)) {
+        _contacts[i] = c.copyWith(status: ContactStatus.approached);
+        changed = true;
+      }
+    }
+    return changed;
+  }
 
   void _changed() {
     notifyListeners();
@@ -307,6 +329,7 @@ class CrmStore extends ChangeNotifier {
     String notes = '',
     double? depotMargin,
     double? stockMargin,
+    LeadSource? source,
   }) {
     final contact = Contact(
       id: _newId(),
@@ -325,12 +348,15 @@ class CrmStore extends ChangeNotifier {
       notes: notes,
       depotMargin: depotMargin,
       stockMargin: stockMargin,
+      source: source,
     );
     _contacts.insert(0, contact);
     _log(
       contact.id,
       contact.isPrivate
           ? 'was added as a private customer'
+          : contact.status.isProspect
+          ? 'was added as a prospect'
           : 'was added as a dealer',
     );
     _changed();
@@ -444,12 +470,105 @@ class CrmStore extends ChangeNotifier {
     final index = _contacts.indexWhere((c) => c.id == updated.id);
     if (index < 0) return;
     final old = _contacts[index];
-    _contacts[index] = updated;
-    if (old.status != updated.status) {
-      _log(updated.id, 'is now a ${updated.status.label.toLowerCase()}');
+    var contact = updated;
+    // The reason for a "no" only applies while the shop says no.
+    if (contact.status != ContactStatus.notInterested &&
+        contact.notInterestedReason != null) {
+      contact = contact.copyWith(notInterestedReason: () => null);
+    }
+    _contacts[index] = contact;
+    if (old.status != contact.status ||
+        old.notInterestedReason != contact.notInterestedReason) {
+      _log(contact.id, _statusMessage(contact));
     }
     _changed();
   }
+
+  /// Timeline text for a new status, after the contact's name.
+  static String _statusMessage(Contact c) => switch (c.status) {
+    ContactStatus.lead when c.isPrivate => 'is now a lead',
+    ContactStatus.lead => 'is back on the list to approach',
+    ContactStatus.approached => 'was approached',
+    ContactStatus.interested => 'is interested',
+    ContactStatus.notInterested =>
+      'is not interested'
+          '${c.notInterestedReason == null ? '' : ' (${c.notInterestedReason!.label.toLowerCase()})'}',
+    ContactStatus.klant => 'is now a customer',
+    ContactStatus.partner => 'is now a partner',
+    ContactStatus.depotVente => 'now sells on dépôt-vente',
+  };
+
+  /// Moves a shop to [status] on the prospects board.
+  void setStatus(String contactId, ContactStatus status) {
+    final c = contactById(contactId);
+    if (c == null || c.status == status) return;
+    updateContact(c.copyWith(status: status));
+  }
+
+  /// The shop said no. With [tryAgainAt], a task reminds you to ask again.
+  void markNotInterested(
+    String contactId,
+    NotInterestedReason reason, {
+    DateTime? tryAgainAt,
+  }) {
+    final c = contactById(contactId);
+    if (c == null) return;
+    updateContact(
+      c.copyWith(
+        status: ContactStatus.notInterested,
+        notInterestedReason: () => reason,
+      ),
+    );
+    if (tryAgainAt != null) {
+      addTask(
+        title: 'Ask ${c.name} again about our bikes',
+        due: tryAgainAt,
+        contactId: contactId,
+      );
+    }
+  }
+
+  /// Records the offer made to a shop: dépôt-vente ([depot]) or own stock,
+  /// at [margin] percent. A shop still being approached becomes interested.
+  void makeOffer(
+    String contactId, {
+    required bool depot,
+    required double margin,
+  }) {
+    final c = contactById(contactId);
+    if (c == null || c.isPrivate) return;
+    final index = _contacts.indexWhere((x) => x.id == contactId);
+    _contacts[index] = c.copyWith(
+      depotMargin: depot ? () => margin : null,
+      stockMargin: depot ? null : () => margin,
+      status: c.status.isProspect ? ContactStatus.interested : null,
+      notInterestedReason: () => null,
+    );
+    _log(
+      contactId,
+      'was offered ${depot ? 'dépôt-vente' : 'own stock'} at '
+      '${formatMargin(margin)} margin',
+    );
+    _changed();
+  }
+
+  /// The next step with a contact: their earliest open task.
+  Task? nextStepFor(String contactId) {
+    Task? next;
+    for (final t in _tasks) {
+      if (t.contactId == contactId &&
+          !t.done &&
+          (next == null || t.due.isBefore(next.due))) {
+        next = t;
+      }
+    }
+    return next;
+  }
+
+  /// Shops being approached (to approach, approached, interested).
+  List<Contact> get prospects => contacts
+      .where((c) => ContactStatus.prospectStages.contains(c.status))
+      .toList();
 
   /// Removes the contact together with its deals, tasks and activity.
   void deleteContact(String id) {
@@ -530,13 +649,19 @@ class CrmStore extends ChangeNotifier {
     _changed();
   }
 
-  /// A won deal turns a lead into a customer. Partners stay partners.
+  /// A won deal turns a shop being approached into a partner (it buys for
+  /// its own stock) and a private lead into a customer. Partners,
+  /// dépôt-vente dealers and customers keep their status.
   void _promoteContact(String contactId, DealStage stage) {
     final index = _contacts.indexWhere((c) => c.id == contactId);
     if (index < 0) return;
     final contact = _contacts[index];
-    if (stage == DealStage.gewonnen && contact.status == ContactStatus.lead) {
-      _contacts[index] = contact.copyWith(status: ContactStatus.klant);
+    if (stage == DealStage.gewonnen && contact.status.isProspect) {
+      _contacts[index] = contact.copyWith(
+        status: contact.isPrivate ? ContactStatus.klant : ContactStatus.partner,
+        notInterestedReason: () => null,
+      );
+      _log(contactId, _statusMessage(_contacts[index]));
     }
   }
 
@@ -558,6 +683,16 @@ class CrmStore extends ChangeNotifier {
     );
     _activities.add(activity);
     _activities.sort((a, b) => b.at.compareTo(a.at));
+    // Talking to a shop on the list means it has been approached.
+    final c = contactById(contactId);
+    if (c != null &&
+        !c.isPrivate &&
+        c.status == ContactStatus.lead &&
+        kind != ActivityKind.note) {
+      final index = _contacts.indexOf(c);
+      _contacts[index] = c.copyWith(status: ContactStatus.approached);
+      _log(contactId, _statusMessage(_contacts[index]));
+    }
     _changed();
     return activity;
   }
@@ -753,6 +888,15 @@ class CrmStore extends ChangeNotifier {
     _bikes.addAll(placed);
     if (placed.isNotEmpty) {
       _log(contactId, _placedMessage(placed));
+      // A shop being approached that takes bikes is a dépôt-vente dealer.
+      final index = _contacts.indexWhere((c) => c.id == contactId);
+      if (index >= 0 && _contacts[index].status.isProspect) {
+        _contacts[index] = _contacts[index].copyWith(
+          status: ContactStatus.depotVente,
+          notInterestedReason: () => null,
+        );
+        _log(contactId, _statusMessage(_contacts[index]));
+      }
       _changed();
     }
     return placed;

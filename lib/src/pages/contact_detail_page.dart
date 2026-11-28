@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import '../widgets/consignment_forms.dart';
 import '../widgets/forms.dart';
 import '../widgets/interaction_dialog.dart';
+import '../widgets/prospect_dialogs.dart';
 import '../widgets/rows.dart';
 
 class ContactDetailPage extends StatelessWidget {
@@ -82,7 +83,7 @@ class ContactDetailPage extends StatelessWidget {
             children: [
               for (final s in ContactStatus.optionsFor(contact.kind))
                 ChoiceChip(
-                  label: Text(s.label),
+                  label: Text(s.labelFor(contact.kind)),
                   selected: contact.status == s,
                   selectedColor: statusColors(s).$1,
                   labelStyle: TextStyle(
@@ -92,8 +93,9 @@ class ContactDetailPage extends StatelessWidget {
                   ),
                   side: const BorderSide(color: line),
                   showCheckmark: false,
-                  onSelected: (_) =>
-                      store.updateContact(contact.copyWith(status: s)),
+                  onSelected: (_) => s == ContactStatus.notInterested
+                      ? showNotInterestedDialog(context, contact.id)
+                      : store.updateContact(contact.copyWith(status: s)),
                 ),
             ],
           ),
@@ -143,6 +145,11 @@ class ContactDetailPage extends StatelessWidget {
               empty: contact.website.isEmpty,
               link: contact.websiteUri,
             ),
+          if (!private && contact.source != null)
+            _InfoLine(
+              icon: Icons.travel_explore_rounded,
+              value: 'Found via: ${contact.source!.label}',
+            ),
           if (!private)
             _InfoLine(
               icon: Icons.percent_rounded,
@@ -166,6 +173,10 @@ class ContactDetailPage extends StatelessWidget {
         ],
       ),
     );
+
+    final prospectPanel = !private && contact.status.isProspect
+        ? _ProspectPanel(contact: contact)
+        : null;
 
     final dealsPanel = Panel(
       padding: const EdgeInsets.fromLTRB(22, 22, 12, 14),
@@ -366,6 +377,10 @@ class ContactDetailPage extends StatelessWidget {
                             flex: 6,
                             child: Column(
                               children: [
+                                if (prospectPanel != null) ...[
+                                  prospectPanel,
+                                  const SizedBox(height: 18),
+                                ],
                                 dealsPanel,
                                 const SizedBox(height: 18),
                                 if (!private) ...[
@@ -382,6 +397,10 @@ class ContactDetailPage extends StatelessWidget {
                       )
                     : Column(
                         children: [
+                          if (prospectPanel != null) ...[
+                            prospectPanel,
+                            const SizedBox(height: 18),
+                          ],
                           info,
                           const SizedBox(height: 18),
                           dealsPanel,
@@ -406,6 +425,133 @@ class ContactDetailPage extends StatelessWidget {
   void _copy(BuildContext context, String text) {
     Clipboard.setData(ClipboardData(text: text));
     showMessage(context, 'Copied: $text');
+  }
+}
+
+/// Where approaching this shop stands: the next step and what to do now.
+class _ProspectPanel extends StatelessWidget {
+  const _ProspectPanel({required this.contact});
+
+  final Contact contact;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = CrmScope.of(context);
+    final now = store.now();
+    final c = contact;
+    final next = store.nextStepFor(c.id);
+    final declined = c.status == ContactStatus.notInterested;
+    final overdue = next != null && next.due.isBefore(dateOnly(now));
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PanelHeading(
+            title: declined ? 'Not interested' : 'Prospect',
+            subtitle: declined
+                ? (c.notInterestedReason?.label ?? 'No reason given')
+                : '${c.status.label} · '
+                      '${lastContactLabel(store.lastContactAt(c.id), now)}',
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+            decoration: BoxDecoration(
+              color: next == null && !declined
+                  ? const Color(0xFFF9EFE4)
+                  : canvas,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  next == null ? Icons.flag_outlined : Icons.flag_rounded,
+                  size: 18,
+                  color: next == null
+                      ? (declined ? muted : const Color(0xFFAE733B))
+                      : (overdue ? danger : forest),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        next == null ? 'No next step' : 'Next: ${next.title}',
+                        style: const TextStyle(
+                          color: ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        next == null
+                            ? (declined
+                                  ? 'Plan one to ask again later.'
+                                  : 'Plan one so this shop is not forgotten.')
+                            : '${overdue ? 'Overdue · ' : ''}'
+                                  '${formatDay(next.due, now)}',
+                        style: TextStyle(
+                          color: overdue ? danger : muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (next != null)
+                  TextButton(
+                    onPressed: () => store.toggleTask(next.id, true),
+                    child: const Text('Done'),
+                  )
+                else
+                  TextButton(
+                    onPressed: () => showTaskForm(context, contactId: c.id),
+                    child: const Text('Plan'),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: () => showLogInteraction(context, contactId: c.id),
+                icon: const Icon(Icons.phone_in_talk_outlined, size: 18),
+                label: const Text('Log contact'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: sage,
+                  foregroundColor: forest,
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: () => showOfferDialog(context, c.id),
+                icon: const Icon(Icons.handshake_outlined, size: 18),
+                label: const Text('Make offer'),
+              ),
+              if (declined)
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      store.setStatus(c.id, ContactStatus.approached),
+                  icon: const Icon(Icons.replay_rounded, size: 18),
+                  label: const Text('Approach again'),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: () => showNotInterestedDialog(context, c.id),
+                  icon: const Icon(Icons.block_rounded, size: 18),
+                  label: const Text('Not interested'),
+                  style: OutlinedButton.styleFrom(foregroundColor: muted),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 

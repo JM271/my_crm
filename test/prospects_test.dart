@@ -1,0 +1,433 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:my_crm/main.dart';
+import 'package:my_crm/src/crm_store.dart';
+import 'package:my_crm/src/models.dart';
+
+DateTime fixedNow() => DateTime(2026, 11, 23, 9);
+
+Future<CrmStore> loadStore([MemoryStorage? storage]) async {
+  final store = CrmStore(storage: storage ?? MemoryStorage(), clock: fixedNow);
+  await store.load();
+  return store;
+}
+
+void main() {
+  group('prospect stages in the store', () {
+    test('a new shop is to approach; a private lead stays a lead', () async {
+      final store = await loadStore();
+      final shop = store.addContact(name: 'Velo Neu');
+      expect(shop.status, ContactStatus.lead);
+      expect(shop.status.labelFor(shop.kind), 'To approach');
+      expect(ContactStatus.lead.labelFor(ContactKind.person), 'Lead');
+      expect(store.prospects, contains(shop));
+    });
+
+    test('logging a call or visit means the shop was approached', () async {
+      final store = await loadStore();
+      final shop = store.addContact(name: 'Velo Neu');
+
+      store.logInteraction(
+        contactId: shop.id,
+        kind: ActivityKind.note,
+        note: 'Saw their shop window',
+      );
+      expect(store.contactById(shop.id)!.status, ContactStatus.lead);
+
+      store.logInteraction(
+        contactId: shop.id,
+        kind: ActivityKind.visit,
+        note: 'Talked to the owner',
+      );
+      expect(store.contactById(shop.id)!.status, ContactStatus.approached);
+      expect(store.activities.first.message, 'was approached');
+    });
+
+    test('leads with a logged contact load as approached', () async {
+      final storage = MemoryStorage();
+      await storage.save(
+        jsonEncode({
+          'contacts': [
+            for (final (id, kind) in [
+              ('c-called', 'dealer'),
+              ('c-noted', 'dealer'),
+              ('c-new', 'dealer'),
+              ('p-anna', 'person'),
+            ])
+              {
+                'id': id,
+                'kind': kind,
+                'name': id,
+                'status': 'lead',
+                'createdAt': '2026-01-01T00:00:00.000',
+              },
+          ],
+          'activities': [
+            for (final (id, contact, kind) in [
+              ('a1', 'c-called', 'call'),
+              ('a2', 'c-noted', 'note'),
+              ('a3', 'p-anna', 'call'),
+            ])
+              {
+                'id': id,
+                'contactId': contact,
+                'kind': kind,
+                'message': 'x',
+                'at': '2026-02-01T00:00:00.000',
+              },
+          ],
+        }),
+      );
+
+      final store = await loadStore(storage);
+      ContactStatus status(String id) => store.contactById(id)!.status;
+      expect(status('c-called'), ContactStatus.approached);
+      expect(status('c-noted'), ContactStatus.lead);
+      expect(status('c-new'), ContactStatus.lead);
+      expect(status('p-anna'), ContactStatus.lead);
+      // Saved straight away.
+      expect(await storage.load(), contains('"approached"'));
+    });
+
+    test('a "no" keeps its reason and can set a reminder', () async {
+      final storage = MemoryStorage();
+      final store = await loadStore(storage);
+      final shop = store.addContact(name: 'Velo Neu');
+
+      store.markNotInterested(
+        shop.id,
+        NotInterestedReason.otherBrand,
+        tryAgainAt: DateTime(2027, 5, 23, 9),
+      );
+
+      final no = store.contactById(shop.id)!;
+      expect(no.status, ContactStatus.notInterested);
+      expect(no.notInterestedReason, NotInterestedReason.otherBrand);
+      expect(store.prospects, isNot(contains(no)));
+      expect(
+        store.activities.first.message,
+        'is not interested (sells another brand)',
+      );
+      final reminder = store.nextStepFor(shop.id)!;
+      expect(reminder.title, 'Ask Velo Neu again about our bikes');
+      expect(reminder.due, DateTime(2027, 5, 23, 9));
+
+      await Future<void>.delayed(Duration.zero);
+      final reloaded = await loadStore(storage);
+      expect(
+        reloaded.contactById(shop.id)!.notInterestedReason,
+        NotInterestedReason.otherBrand,
+      );
+
+      // Interested after all: the reason no longer applies.
+      reloaded.setStatus(shop.id, ContactStatus.interested);
+      expect(reloaded.contactById(shop.id)!.notInterestedReason, isNull);
+    });
+
+    test('an offer records the margin and makes the shop interested', () async {
+      final store = await loadStore();
+      final shop = store.addContact(name: 'Velo Neu');
+
+      store.makeOffer(shop.id, depot: true, margin: 25);
+      var c = store.contactById(shop.id)!;
+      expect(c.status, ContactStatus.interested);
+      expect(c.depotMargin, 25);
+      expect(
+        store.activities.first.message,
+        'was offered dépôt-vente at 25% margin',
+      );
+
+      store.makeOffer(shop.id, depot: false, margin: 30);
+      c = store.contactById(shop.id)!;
+      expect(c.stockMargin, 30);
+      expect(c.depotMargin, 25);
+    });
+
+    test('taking bikes makes a prospect a dépôt-vente dealer', () async {
+      final store = await loadStore();
+      final shop = store.addContact(name: 'Velo Neu');
+      store.placeBikeBatch(
+        contactId: shop.id,
+        bikes: [(frameNumber: 'N-1', model: 'Mooi', productId: null, price: 1)],
+      );
+      expect(store.contactById(shop.id)!.status, ContactStatus.depotVente);
+
+      // A partner buying for its own stock stays a partner.
+      store.placeBikeBatch(
+        contactId: 'c-lago',
+        bikes: [(frameNumber: 'N-2', model: 'Mooi', productId: null, price: 1)],
+      );
+      expect(store.contactById('c-lago')!.status, ContactStatus.partner);
+    });
+
+    test('a won deal makes a private lead a customer', () async {
+      final store = await loadStore();
+      final anna = store.addContact(
+        name: 'Anna Keller',
+        kind: ContactKind.person,
+      );
+      store.addDeal(
+        contactId: anna.id,
+        title: 'Fatbike',
+        value: 2690,
+        stage: DealStage.gewonnen,
+      );
+      expect(store.contactById(anna.id)!.status, ContactStatus.klant);
+    });
+
+    test('the next step is the earliest open task', () async {
+      final store = await loadStore();
+      final shop = store.addContact(name: 'Velo Neu');
+      expect(store.nextStepFor(shop.id), isNull);
+      final later = store.addTask(
+        title: 'Visit',
+        due: DateTime(2026, 12, 5),
+        contactId: shop.id,
+      );
+      final sooner = store.addTask(
+        title: 'Call',
+        due: DateTime(2026, 11, 25),
+        contactId: shop.id,
+      );
+      expect(store.nextStepFor(shop.id)!.id, sooner.id);
+      store.toggleTask(sooner.id, true);
+      expect(store.nextStepFor(shop.id)!.id, later.id);
+    });
+
+    test('source and reason are only stored when set', () {
+      final c = Contact(
+        id: 'c',
+        name: 'x',
+        email: '',
+        phone: '',
+        status: ContactStatus.lead,
+        createdAt: DateTime(2026),
+      );
+      expect(c.toJson().containsKey('source'), isFalse);
+      expect(c.toJson().containsKey('notInterestedReason'), isFalse);
+      final back = Contact.fromJson(
+        c.copyWith(source: () => LeadSource.fair).toJson(),
+      );
+      expect(back.source, LeadSource.fair);
+    });
+  });
+
+  group('prospect screens', () {
+    Future<CrmStore> pump(WidgetTester tester, {Size? size}) async {
+      tester.view.physicalSize = size ?? const Size(1400, 1000);
+      tester.view.devicePixelRatio = size == null ? 1 : 2.625;
+      addTearDown(tester.view.reset);
+      final store = await loadStore();
+      await tester.pumpWidget(MolenstraatApp(store: store));
+      return store;
+    }
+
+    Future<void> openProspects(WidgetTester tester) async {
+      await tester.tap(find.text('Dealers').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Prospects ('));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the board shows each stage and the next step', (tester) async {
+      final store = await pump(tester);
+      store.addContact(name: 'Velo Neu', city: 'Biel');
+      await openProspects(tester);
+
+      expect(find.text('To approach'), findsWidgets);
+      expect(find.text('Approached'), findsWidgets);
+      expect(find.text('Interested'), findsWidgets);
+      expect(find.text('Velo Neu'), findsOneWidget);
+      expect(find.text('No next step'), findsOneWidget);
+      // Alpenrad has a call planned today.
+      expect(
+        find.textContaining('Call Martina about the demo fleet'),
+        findsOneWidget,
+      );
+      // Partners are not on the board.
+      expect(find.text('Lago Scooters Lugano'), findsNothing);
+    });
+
+    testWidgets('quick capture adds a shop to approach', (tester) async {
+      final store = await pump(tester);
+      await openProspects(tester);
+      await tester.tap(find.text('New prospect'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Shop name'),
+        'Velo Biel',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'City'),
+        'Biel',
+      );
+      await tester.tap(find.text('Walking by'));
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'First note'),
+        'Sells e-bikes, owner Marc',
+      );
+      await tester.tap(find.text('Add prospect'));
+      await tester.pumpAndSettle();
+
+      final shop = store.contacts.firstWhere((c) => c.name == 'Velo Biel');
+      expect(shop.status, ContactStatus.lead);
+      expect(shop.source, LeadSource.walkIn);
+      expect(
+        store.activitiesFor(shop.id).map((a) => a.message),
+        containsAll(['was added as a prospect', 'Sells e-bikes, owner Marc']),
+      );
+      expect(
+        find.text('Velo Biel was added to your prospects.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('after a call: interested, with the next step planned', (
+      tester,
+    ) async {
+      final store = await pump(tester);
+      final shop = store.addContact(name: 'Velo Neu');
+      await openProspects(tester);
+
+      await tester.tap(find.byTooltip('Prospect actions').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log call / visit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'What happened?'),
+        'Likes the Mooi, wants prices',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('How did it go with Velo Neu?'), findsOneWidget);
+      await tester.tap(find.text('Interested').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(store.contactById(shop.id)!.status, ContactStatus.interested);
+      final next = store.nextStepFor(shop.id)!;
+      expect(next.title, 'Send the offer');
+      expect(next.due, DateTime(2026, 11, 25, 9));
+    });
+
+    testWidgets('after a call: not interested, ask again in 6 months', (
+      tester,
+    ) async {
+      final store = await pump(tester);
+      final shop = store.addContact(name: 'Velo Neu');
+      await openProspects(tester);
+
+      await tester.tap(find.byTooltip('Prospect actions').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log call / visit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'What happened?'),
+        'Has another brand',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not interested').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Why not?'), findsNWidgets(2));
+
+      await tester.tap(find.text('Sells another brand'));
+      await tester.tap(find.text('In 6 months'));
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final no = store.contactById(shop.id)!;
+      expect(no.status, ContactStatus.notInterested);
+      expect(no.notInterestedReason, NotInterestedReason.otherBrand);
+      expect(store.nextStepFor(shop.id)!.due, DateTime(2027, 5, 23, 9));
+      expect(find.text('Not interested (1)'), findsOneWidget);
+    });
+
+    testWidgets('make offer: dépôt-vente goes on to placing bikes', (
+      tester,
+    ) async {
+      final store = await pump(tester);
+      final shop = store.addContact(name: 'Velo Neu');
+      await openProspects(tester);
+      await tester.tap(find.text('Velo Neu'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Prospect'), findsOneWidget);
+      expect(find.text('No next step'), findsOneWidget);
+      await tester.tap(find.text('Make offer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dépôt-vente').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Their margin %'),
+        '25',
+      );
+      await tester.tap(find.text('Continue to bikes'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Place bikes on consignment'), findsOneWidget);
+      expect(find.textContaining('their 25% margin'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('add-Mooi')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Frame number'),
+        'VN-1',
+      );
+      await tester.tap(find.text('Place bike'));
+      await tester.pumpAndSettle();
+
+      final c = store.contactById(shop.id)!;
+      expect(c.status, ContactStatus.depotVente);
+      expect(c.depotMargin, 25);
+      expect(store.bikesAt(shop.id).single.price, 2018);
+      // No longer a prospect: the panel is gone.
+      expect(find.text('Prospect'), findsNothing);
+    });
+
+    testWidgets('the dashboard flags prospects without a next step', (
+      tester,
+    ) async {
+      final store = await pump(tester);
+      final shop = store.addContact(name: 'Velo Neu');
+      store.setStatus(shop.id, ContactStatus.interested);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('1 prospect without a next step'),
+        findsOneWidget,
+      );
+      expect(find.text('Interested · no next step'), findsOneWidget);
+    });
+
+    testWidgets('reports show the funnel, reasons and sources', (tester) async {
+      final store = await pump(tester);
+      final shop = store.addContact(name: 'Velo Neu', source: LeadSource.fair);
+      store.markNotInterested(shop.id, NotInterestedReason.noSpace);
+      await tester.tap(find.text('Reports').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Prospect funnel'), findsOneWidget);
+      expect(find.text('Why shops say no'), findsOneWidget);
+      expect(find.text('No space'), findsOneWidget);
+      expect(find.text('Where shops come from'), findsOneWidget);
+      expect(find.text('Fair or event'), findsOneWidget);
+    });
+
+    testWidgets('the board fits a phone', (tester) async {
+      await pump(tester, size: const Size(1080, 2400));
+      await tester.tap(find.byIcon(Icons.storefront_outlined).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Prospects ('));
+      await tester.pumpAndSettle();
+      expect(find.text('Alpenrad Velos'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

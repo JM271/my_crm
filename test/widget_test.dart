@@ -163,14 +163,16 @@ void main() {
   });
 
   group('CrmStore', () {
-    test('winning a deal makes the dealer a customer and logs it', () async {
+    test('winning a deal makes the shop a partner and logs it', () async {
       final store = await loadStore();
       expect(store.contactById('c-alpen')!.status, ContactStatus.lead);
 
       store.moveDeal('d-1', DealStage.gewonnen);
 
-      expect(store.contactById('c-alpen')!.status, ContactStatus.klant);
-      expect(store.activities.first.message, contains('awarded'));
+      // It buys for its own stock now.
+      expect(store.contactById('c-alpen')!.status, ContactStatus.partner);
+      expect(store.activities.first.message, 'is now a partner');
+      expect(store.activities[1].message, contains('awarded'));
       expect(store.dealsFor('c-alpen').single.closedAt, fixedNow());
     });
 

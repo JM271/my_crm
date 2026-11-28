@@ -172,6 +172,7 @@ class _ContactFormState extends State<_ContactForm> {
   static String _marginText(double? m) =>
       m == null ? '' : formatMargin(m).replaceAll('%', '');
   late var _type = widget.existing?.type ?? ShopType.unknown;
+  late var _source = widget.existing?.source;
 
   @override
   void dispose() {
@@ -214,6 +215,7 @@ class _ContactFormState extends State<_ContactForm> {
         notes: _notes.text.trim(),
         depotMargin: _parseMargin(_depotMargin.text),
         stockMargin: _parseMargin(_stockMargin.text),
+        source: _source,
       );
     } else {
       final depot = _parseMargin(_depotMargin.text);
@@ -221,6 +223,7 @@ class _ContactFormState extends State<_ContactForm> {
       result = existing.copyWith(
         depotMargin: () => depot,
         stockMargin: () => stock,
+        source: () => _source,
         name: _name.text.trim(),
         type: _type,
         contactPerson: _person.text.trim(),
@@ -320,6 +323,17 @@ class _ContactFormState extends State<_ContactForm> {
               ),
             ),
           ],
+        ),
+        DropdownButtonFormField<LeadSource?>(
+          initialValue: _source,
+          isExpanded: true,
+          decoration: inputDecoration('Found via'),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('Not recorded')),
+            for (final s in LeadSource.values)
+              DropdownMenuItem(value: s, child: Text(s.label)),
+          ],
+          onChanged: (s) => setState(() => _source = s),
         ),
         AppFormField(
           controller: _person,
@@ -438,7 +452,10 @@ class _ContactFormState extends State<_ContactForm> {
           decoration: inputDecoration('Status'),
           items: [
             for (final s in ContactStatus.forPrivate)
-              DropdownMenuItem(value: s, child: Text(s.label)),
+              DropdownMenuItem(
+                value: s,
+                child: Text(s.labelFor(ContactKind.person)),
+              ),
           ],
           onChanged: (s) => setState(() => _status = s ?? _status),
         ),

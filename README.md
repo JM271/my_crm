@@ -6,7 +6,8 @@ Runs on Android and on the web at **https://crm-molenstraat.web.app**.
 ## Features
 
 - **Overview:** live stats, sales pipeline, recent activity, today's tasks
-- **Dealers:** shops with type (e-bikes / trottinettes / both), status (Lead / Customer / Partner / Dépôt-vente),
+- **Dealers:** shops with type (e-bikes / trottinettes / both), status (To approach / Approached / Interested /
+  Not interested / Customer / Partner / Dépôt-vente), how they were found,
   contact person, city, phone, email and website.
 - **Partner margins:** each dealer has its own margin in percent of the retail price, one for
   dépôt-vente bikes (20% when not set) and one for bikes they buy for their own stock (none when
@@ -23,12 +24,22 @@ Runs on Android and on the web at **https://crm-molenstraat.web.app**.
   from the *New deal* form, or just type a new name in the deal's *Customer* field: saving the deal
   also saves that person as a private customer. They have deals, tasks and a timeline, but stay out of dealer lists, stats,
   imports, exports and consignment. Stored as contacts with `kind: person`.
-- **Activity log:** log calls, visits, emails and notes per dealer. The app tracks the last contact date,
-  sorts dealers by "longest since contact" and lists leads/customers without contact for 30+ days on the dashboard.
+- **Prospects:** shops you are approaching, on a board (Dealers → *Prospects*) with one column per stage:
+  To approach → Approached → Interested. *New prospect* captures a shop in seconds (name, city, phone, how you
+  found it, a first note). Logging a call, visit or email moves a shop to *Approached* and asks how it went:
+  interested (with a next step, e.g. "Send the offer" in 2 days), no decision yet (e.g. "Call back" in a week) or
+  not interested (with the reason, and optionally a reminder to ask again in 3, 6 or 12 months). The next step is
+  the shop's earliest open task and shows on the card and the shop's page. *Make offer* records dépôt-vente or own
+  stock with the partner's margin, then goes on to placing the first bikes or the order. Taking dépôt-vente bikes
+  makes a shop a *Dépôt-vente* dealer; a won deal makes it a *Partner*. Shops that were leads before the stages
+  existed and already have a logged call, visit or email load as *Approached*.
+- **Activity log:** log calls, visits, emails and notes per dealer. The app tracks the last contact date and sorts
+  dealers by "longest since contact". The dashboard's *Needs follow-up* lists approached and interested shops without
+  a next step, and partners and customers without contact for 30+ days.
 - **Products:** catalog of models with dealer prices (avatar menu → Products). Deals can have order lines
   (quantity × price); the deal value is calculated from them.
 - **Deals:** pipeline board per stage; move a deal through New → In talks → Proposal → Won/Lost.
-  Winning a deal automatically makes the dealer a *Customer*.
+  Winning a deal makes a shop still being approached a *Partner* and a private lead a *Customer*.
 - **Consignment (dépôt-vente):** bikes placed at dealers, tracked by frame number and model.
   Place several bikes at once (one frame number per line), mark as sold (with paid / not paid), returned,
   or move to another dealer; every bike keeps a history. Search by frame number, filter by status or dealer,
@@ -36,7 +47,8 @@ Runs on Android and on the web at **https://crm-molenstraat.web.app**.
 - **Tasks:** to-dos with due date/time, optionally linked to a dealer or private customer, grouped as
   Overdue / Today / Upcoming / Completed. A new name typed in the task's *Customer* field is saved as a
   private customer with the task.
-- **Reports:** dealers per status and type, top cities, value per stage, products sold, top customers, task progress
+- **Reports:** dealers per status and type, prospect funnel (approached → interested → partner), why shops say no,
+  where shops come from, top cities, value per stage, products sold, top customers, task progress
 
 - **Settings:** your name and currency (CHF or EUR).
 - **Export & backup:** export dealers as CSV (re-importable, opens in Excel), save a full JSON backup and restore it.
@@ -111,8 +123,13 @@ lib/
     crm_store.dart          state + persistence + stats (CrmStore, CrmScope)
     shell.dart              navigation, top bar, search
     theme.dart / format.dart
-    pages/                  dashboard, contacts, contact detail, deals, tasks, reports
-    widgets/                shared panels, rows and form dialogs
+    brand.dart              Molenstraat logo widgets (artwork in assets/brand/)
+    pages/                  dashboard, contacts, prospects board, contact detail, deals, tasks, reports
+    widgets/                shared panels, rows and form dialogs (prospect_dialogs.dart: approach flow)
 ```
+
+**Branding:** the logo and wheel in `assets/brand/` are the same artwork as in the Inventory and Offers apps. The
+app icons (Android, iPhone, web) are made from the wheel with `swift tool/app_icon/generate_icons.swift`, run from
+the project root.
 
 CSV files with real dealer data go in `imports/`, which is git-ignored.

@@ -5,6 +5,7 @@ import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'prospect_dialogs.dart';
 
 IconData activityIcon(ActivityKind kind) => switch (kind) {
   ActivityKind.call => Icons.phone_in_talk_outlined,
@@ -23,20 +24,28 @@ String lastContactLabel(DateTime? last, DateTime now) {
   return 'Last contact: $days days ago';
 }
 
-/// Log a call, visit, email or note with a dealer.
+/// Log a call, visit, email or note with a dealer. After talking to a shop
+/// being approached, asks how it went and what the next step is.
 Future<void> showLogInteraction(
   BuildContext context, {
   required String contactId,
   ActivityKind kind = ActivityKind.call,
-}) {
-  return showDialog<void>(
+}) async {
+  final store = CrmScope.read(context);
+  final logged = await showDialog<ActivityKind>(
     context: context,
-    builder: (_) => _LogDialog(
-      store: CrmScope.read(context),
-      contactId: contactId,
-      kind: kind,
-    ),
+    builder: (_) => _LogDialog(store: store, contactId: contactId, kind: kind),
   );
+  final contact = store.contactById(contactId);
+  if (logged == null ||
+      logged == ActivityKind.note ||
+      contact == null ||
+      contact.isPrivate ||
+      !ContactStatus.prospectStages.contains(contact.status) ||
+      !context.mounted) {
+    return;
+  }
+  await showOutcomeDialog(context, contactId);
 }
 
 class _LogDialog extends StatefulWidget {
@@ -155,7 +164,7 @@ class _LogDialogState extends State<_LogDialog> {
               note: _note.text.trim(),
               at: _at,
             );
-            Navigator.pop(context);
+            Navigator.pop(context, _kind);
           },
           child: const Text('Save'),
         ),

@@ -6,6 +6,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
+import '../widgets/prospect_dialogs.dart';
 import '../widgets/interaction_dialog.dart';
 import '../widgets/rows.dart';
 import 'contacts_page.dart';
@@ -116,6 +117,20 @@ class DashboardPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
+                        OutlinedButton.icon(
+                          onPressed: () => _addProspect(context),
+                          icon: const Icon(Icons.bolt_rounded, size: 19),
+                          label: const Text('New prospect'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: forest,
+                            side: const BorderSide(color: forest),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                         PrimaryButton(
                           label: 'New dealer',
                           onPressed: onAddContact,
@@ -125,13 +140,24 @@ class DashboardPage extends StatelessWidget {
             ),
             if (isMobile) ...[
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: PrimaryButton(
-                  label: 'New task',
-                  icon: Icons.add_task_rounded,
-                  onPressed: () => showTaskForm(context),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: PrimaryButton(
+                      label: 'New task',
+                      icon: Icons.add_task_rounded,
+                      onPressed: () => showTaskForm(context),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PrimaryButton(
+                      label: 'New prospect',
+                      icon: Icons.bolt_rounded,
+                      onPressed: () => _addProspect(context),
+                    ),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 26),
@@ -391,7 +417,10 @@ class _ContactsSection extends StatelessWidget {
   }
 }
 
-/// Leads and customers nobody has called, visited or emailed for 30+ days.
+/// Who needs attention: shops being approached (approached or interested)
+/// without a next step, and partners and customers nobody has called,
+/// visited or emailed for 30+ days. Shops still to approach are left out:
+/// that list is the backlog on the prospects board.
 class _FollowUpCard extends StatelessWidget {
   const _FollowUpCard();
 
@@ -402,22 +431,30 @@ class _FollowUpCard extends StatelessWidget {
     final store = CrmScope.of(context);
     final now = store.now();
     final cutoff = now.subtract(const Duration(days: days));
-    final due =
+    final noStep = [
+      for (final s in [ContactStatus.interested, ContactStatus.approached])
+        for (final c in store.contacts)
+          if (c.status == s && store.nextStepFor(c.id) == null) c,
+    ];
+    final quiet =
         <(Contact, DateTime?)>[
           for (final c in store.contacts)
-            if (store.lastContactAt(c.id) case final last
-                when last == null || last.isBefore(cutoff))
-              (c, last),
+            if (c.status.isPartnerLike)
+              if (store.lastContactAt(c.id) case final last
+                  when last == null || last.isBefore(cutoff))
+                (c, last),
         ]..sort((a, b) {
-          // Partners and customers before leads, then the longest ago.
-          final aLead = a.$1.status == ContactStatus.lead;
-          final bLead = b.$1.status == ContactStatus.lead;
-          if (aLead != bLead) return aLead ? 1 : -1;
+          // Never contacted first, then the longest ago.
           if (a.$2 == null || b.$2 == null) {
             return a.$2 == null ? (b.$2 == null ? 0 : -1) : 1;
           }
           return a.$2!.compareTo(b.$2!);
         });
+    final rows = [
+      for (final c in noStep) (c, '${c.status.label} · no next step', true),
+      for (final (c, last) in quiet) (c, lastContactLabel(last, now), false),
+    ];
+    final total = rows.length;
     return Panel(
       padding: const EdgeInsets.fromLTRB(22, 22, 12, 12),
       child: Column(
@@ -425,17 +462,24 @@ class _FollowUpCard extends StatelessWidget {
         children: [
           PanelHeading(
             title: 'Needs follow-up',
-            subtitle: due.isEmpty
-                ? 'Everyone heard from you recently'
-                : '${due.length} ${due.length == 1 ? 'dealer' : 'dealers'} without contact in $days+ days',
+            subtitle: total == 0
+                ? 'Everyone is taken care of'
+                : [
+                    if (noStep.isNotEmpty)
+                      '${noStep.length} ${noStep.length == 1 ? 'prospect' : 'prospects'} without a next step',
+                    if (quiet.isNotEmpty)
+                      '${quiet.length} ${quiet.length == 1 ? 'partner' : 'partners'} quiet for $days+ days',
+                  ].join(' · '),
           ),
           const SizedBox(height: 6),
-          if (due.isEmpty)
+          if (total == 0)
             const EmptyState(
               icon: Icons.handshake_outlined,
-              message: 'All leads and customers were contacted recently.',
+              message:
+                  'Every prospect has a next step and every partner was '
+                  'contacted recently.',
             ),
-          for (final (dealer, last) in due.take(5))
+          for (final (dealer, why, prospect) in rows.take(6))
             InkWell(
               borderRadius: BorderRadius.circular(10),
               onTap: () => openContact(context, dealer.id),
@@ -460,22 +504,34 @@ class _FollowUpCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            lastContactLabel(last, now),
+                            why,
                             style: const TextStyle(color: muted, fontSize: 11),
                           ),
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Log call',
-                      onPressed: () =>
-                          showLogInteraction(context, contactId: dealer.id),
-                      icon: const Icon(
-                        Icons.phone_in_talk_outlined,
-                        size: 18,
-                        color: forest,
+                    if (prospect)
+                      IconButton(
+                        tooltip: 'Plan next step',
+                        onPressed: () =>
+                            showTaskForm(context, contactId: dealer.id),
+                        icon: const Icon(
+                          Icons.flag_outlined,
+                          size: 18,
+                          color: forest,
+                        ),
+                      )
+                    else
+                      IconButton(
+                        tooltip: 'Log call',
+                        onPressed: () =>
+                            showLogInteraction(context, contactId: dealer.id),
+                        icon: const Icon(
+                          Icons.phone_in_talk_outlined,
+                          size: 18,
+                          color: forest,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -483,5 +539,12 @@ class _FollowUpCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+Future<void> _addProspect(BuildContext context) async {
+  final prospect = await showProspectForm(context);
+  if (prospect != null && context.mounted) {
+    showMessage(context, '${prospect.name} was added to your prospects.');
   }
 }

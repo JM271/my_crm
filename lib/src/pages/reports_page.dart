@@ -186,6 +186,125 @@ class ReportsPage extends StatelessWidget {
       ),
     );
 
+    // Prospects: how far shops get, why they say no, where they come from.
+    final shops = store.contacts;
+    final approached = shops.where((c) => c.status != ContactStatus.lead);
+    final interested = shops.where(
+      (c) => c.status == ContactStatus.interested || c.status.isPartnerLike,
+    );
+    final partners = shops.where((c) => c.status.isPartnerLike);
+    String share(int n, int of) =>
+        of == 0 ? '' : ' · ${(n * 100 / of).round()}%';
+    final funnelPanel = Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PanelHeading(
+            title: 'Prospect funnel',
+            subtitle: 'How far shops get, and the share of the step before',
+          ),
+          const SizedBox(height: 18),
+          for (final (label, n, of, color) in [
+            ('All shops', shops.length, 0, line),
+            (
+              'Approached',
+              approached.length,
+              shops.length,
+              statusColors(ContactStatus.approached).$2,
+            ),
+            (
+              'Interested',
+              interested.length,
+              approached.length,
+              statusColors(ContactStatus.interested).$2,
+            ),
+            (
+              'Partners',
+              partners.length,
+              interested.length,
+              statusColors(ContactStatus.partner).$2,
+            ),
+          ])
+            _BarRow(
+              label: label,
+              valueLabel: '$n${share(n, of)}',
+              fraction: shops.isEmpty ? 0 : n / shops.length,
+              color: color,
+            ),
+        ],
+      ),
+    );
+
+    final declined = shops
+        .where((c) => c.status == ContactStatus.notInterested)
+        .toList();
+    final reasons = <NotInterestedReason?, int>{};
+    for (final c in declined) {
+      reasons.update(c.notInterestedReason, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final topReasons = reasons.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final reasonsPanel = Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PanelHeading(
+            title: 'Why shops say no',
+            subtitle:
+                '${declined.length} ${declined.length == 1 ? 'shop' : 'shops'} not interested',
+          ),
+          const SizedBox(height: 18),
+          if (declined.isEmpty)
+            const EmptyState(
+              icon: Icons.thumb_up_alt_outlined,
+              message: 'No shop has said no yet.',
+            ),
+          for (final e in topReasons)
+            _BarRow(
+              label: e.key?.label ?? 'No reason given',
+              valueLabel: '${e.value}',
+              fraction: e.value / declined.length,
+              color: statusColors(ContactStatus.notInterested).$2,
+            ),
+        ],
+      ),
+    );
+
+    final bySource = <LeadSource?, (int, int)>{};
+    for (final c in shops) {
+      final (n, p) = bySource[c.source] ?? (0, 0);
+      bySource[c.source] = (n + 1, p + (c.status.isPartnerLike ? 1 : 0));
+    }
+    final sources = [
+      for (final src in [...LeadSource.values, null])
+        if (bySource[src] case final counts?) (src, counts),
+    ];
+    final maxSource = sources.fold(1, (m, e) => e.$2.$1 > m ? e.$2.$1 : m);
+    final sourcesPanel = Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PanelHeading(
+            title: 'Where shops come from',
+            subtitle: 'Shops found per source, and how many became partners',
+          ),
+          const SizedBox(height: 18),
+          if (sources.isEmpty)
+            const EmptyState(
+              icon: Icons.travel_explore_rounded,
+              message: 'Record how you found a shop to see this.',
+            ),
+          for (final (src, (n, p)) in sources)
+            _BarRow(
+              label: src?.label ?? 'Not recorded',
+              valueLabel: '$n · $p ${p == 1 ? 'partner' : 'partners'}',
+              fraction: n / maxSource,
+              color: src == null ? line : forest,
+            ),
+        ],
+      ),
+    );
+
     final cityCounts = <String, int>{};
     for (final c in store.contacts) {
       final city = c.city.trim();
@@ -288,6 +407,9 @@ class ReportsPage extends StatelessWidget {
                 children: [
                   for (final p in [
                     statusPanel,
+                    funnelPanel,
+                    reasonsPanel,
+                    sourcesPanel,
                     stagePanel,
                     typePanel,
                     cityPanel,
@@ -319,12 +441,25 @@ class ReportsPage extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: typePanel),
+                      Expanded(child: funnelPanel),
+                      const SizedBox(width: 18),
+                      Expanded(child: reasonsPanel),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: sourcesPanel),
                       const SizedBox(width: 18),
                       Expanded(child: cityPanel),
                     ],
                   ),
                 ),
+                const SizedBox(height: 18),
+                typePanel,
                 const SizedBox(height: 18),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

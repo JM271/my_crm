@@ -1,8 +1,21 @@
 import 'format.dart';
 
 enum ContactStatus {
-  lead('Lead'),
+  /// A shop not talked to yet ("Lead" for a private customer). Stored as
+  /// `lead` so older records keep working.
+  lead('To approach'),
+
+  /// First contact made, no answer yet.
+  approached('Approached'),
+
+  /// Wants to hear the offer.
+  interested('Interested'),
+
+  /// Said no, for [Contact.notInterestedReason].
+  notInterested('Not interested'),
   klant('Customer'),
+
+  /// Sells our bikes from their own stock.
   partner('Partner'),
 
   /// Sells our bikes on consignment (dépôt-vente).
@@ -11,6 +24,16 @@ enum ContactStatus {
   const ContactStatus(this.label);
   final String label;
 
+  /// The stages of approaching a shop, in order (the prospects board).
+  static const prospectStages = [lead, approached, interested];
+
+  /// A shop still being won over (or that said no).
+  bool get isProspect => prospectStages.contains(this) || this == notInterested;
+
+  /// A shop that sells (or sold) our bikes.
+  bool get isPartnerLike =>
+      this == klant || this == partner || this == depotVente;
+
   /// Statuses a private customer can have (partners and dépôt-vente
   /// dealers are always shops).
   static const forPrivate = [lead, klant];
@@ -18,6 +41,35 @@ enum ContactStatus {
   /// The statuses that fit [kind].
   static List<ContactStatus> optionsFor(ContactKind kind) =>
       kind == ContactKind.person ? forPrivate : values;
+
+  /// [label], except that a private customer not yet buying is a "Lead".
+  String labelFor(ContactKind kind) =>
+      kind == ContactKind.person && this == lead ? 'Lead' : label;
+}
+
+/// How a shop was found.
+enum LeadSource {
+  fair('Fair or event'),
+  walkIn('Walking by'),
+  referral('Referral'),
+  website('Website'),
+  coldCall('Cold call or email'),
+  other('Other');
+
+  const LeadSource(this.label);
+  final String label;
+}
+
+/// Why a shop said no.
+enum NotInterestedReason {
+  otherBrand('Sells another brand'),
+  noSpace('No space'),
+  margin('Price or margin'),
+  notNow('Not now'),
+  other('Other');
+
+  const NotInterestedReason(this.label);
+  final String label;
 }
 
 enum DealStage {
@@ -94,6 +146,8 @@ class Contact {
     this.notes = '',
     this.depotMargin,
     this.stockMargin,
+    this.source,
+    this.notInterestedReason,
   });
 
   /// Margin a partner keeps on a dépôt-vente bike when no rate is set.
@@ -123,6 +177,12 @@ class Contact {
   /// The partner's margin in percent of the retail price on bikes they buy
   /// for their own stock. Null: not agreed yet, deals use retail prices.
   final double? stockMargin;
+
+  /// How the shop was found (null: not recorded).
+  final LeadSource? source;
+
+  /// Why the shop said no (only while [ContactStatus.notInterested]).
+  final NotInterestedReason? notInterestedReason;
 
   bool get isPrivate => kind == ContactKind.person;
 
@@ -186,6 +246,8 @@ class Contact {
     String? notes,
     double? Function()? depotMargin,
     double? Function()? stockMargin,
+    LeadSource? Function()? source,
+    NotInterestedReason? Function()? notInterestedReason,
   }) => Contact(
     id: id,
     kind: kind,
@@ -203,6 +265,10 @@ class Contact {
     notes: notes ?? this.notes,
     depotMargin: depotMargin == null ? this.depotMargin : depotMargin(),
     stockMargin: stockMargin == null ? this.stockMargin : stockMargin(),
+    source: source == null ? this.source : source(),
+    notInterestedReason: notInterestedReason == null
+        ? this.notInterestedReason
+        : notInterestedReason(),
   );
 
   Map<String, Object?> toJson() => {
@@ -223,6 +289,8 @@ class Contact {
     // Only written when set, so records without rates stay as they were.
     'depotMargin': ?depotMargin,
     'stockMargin': ?stockMargin,
+    'source': ?source?.name,
+    'notInterestedReason': ?notInterestedReason?.name,
   };
 
   factory Contact.fromJson(Map<String, Object?> json) => Contact(
@@ -247,7 +315,19 @@ class Contact {
     notes: json['notes'] as String? ?? '',
     depotMargin: (json['depotMargin'] as num?)?.toDouble(),
     stockMargin: (json['stockMargin'] as num?)?.toDouble(),
+    source: _enumOrNull(LeadSource.values, json['source']),
+    notInterestedReason: _enumOrNull(
+      NotInterestedReason.values,
+      json['notInterestedReason'],
+    ),
   );
+}
+
+T? _enumOrNull<T extends Enum>(List<T> values, Object? name) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return null;
 }
 
 /// What a partner pays for a bike: [retail] minus [marginPercent], rounded

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'brand.dart';
 import 'crm_store.dart';
 import 'models.dart';
 import 'pages/consignment_page.dart';
@@ -11,6 +12,7 @@ import 'pages/tasks_page.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 import 'widgets/forms.dart';
+import 'widgets/prospect_dialogs.dart';
 import 'format.dart';
 import 'pages/products_page.dart';
 import 'widgets/data_tools.dart';
@@ -52,8 +54,8 @@ class _CrmShellState extends State<CrmShell> {
   ShopType? _type;
   DealerSort _sort = DealerSort.newest;
 
-  /// Which list the Dealers page shows.
-  ContactKind _kind = ContactKind.dealer;
+  /// What the Dealers page shows.
+  ContactsView _view = ContactsView.dealers;
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
 
@@ -92,7 +94,7 @@ class _CrmShellState extends State<CrmShell> {
     final contact = await showContactForm(context);
     if (contact == null || !mounted) return;
     setState(() {
-      _kind = ContactKind.dealer;
+      _view = ContactsView.dealers;
       _status = null;
       _type = null;
       _query = '';
@@ -109,10 +111,22 @@ class _CrmShellState extends State<CrmShell> {
       _status = null;
       _query = '';
       _searchController.clear();
-      _kind = ContactKind.person;
+      _view = ContactsView.private;
       _page = 1;
     });
     showMessage(context, '${customer.name} was added as a private customer.');
+  }
+
+  Future<void> _addProspect() async {
+    final prospect = await showProspectForm(context);
+    if (prospect == null || !mounted) return;
+    setState(() {
+      _query = '';
+      _searchController.clear();
+      _view = ContactsView.prospects;
+      _page = 1;
+    });
+    showMessage(context, '${prospect.name} was added to your prospects.');
   }
 
   Future<void> _importContacts() async {
@@ -136,8 +150,10 @@ class _CrmShellState extends State<CrmShell> {
         showBikeForm(context);
       case 4:
         showTaskForm(context);
-      case 1 when _kind == ContactKind.person:
+      case 1 when _view == ContactsView.private:
         _addPrivateCustomer();
+      case 1 when _view == ContactsView.prospects:
+        _addProspect();
       default:
         _addContact();
     }
@@ -159,7 +175,7 @@ class _CrmShellState extends State<CrmShell> {
       store.contacts,
       lastContact: store.lastContactAt,
     );
-    final listed = _kind == ContactKind.person
+    final listed = _view == ContactsView.private
         ? filter.apply(store.privateCustomers, lastContact: store.lastContactAt)
         : contacts;
 
@@ -171,11 +187,16 @@ class _CrmShellState extends State<CrmShell> {
           1 => ContactsPage(
             contacts: listed,
             filter: filter,
-            kind: _kind,
-            onKindChanged: (k) => setState(() => _kind = k),
-            onAddContact: _kind == ContactKind.person
-                ? _addPrivateCustomer
-                : _addContact,
+            view: _view,
+            onViewChanged: (v) => setState(() {
+              _view = v;
+              _status = null;
+            }),
+            onAddContact: switch (_view) {
+              ContactsView.prospects => _addProspect,
+              ContactsView.dealers => _addContact,
+              ContactsView.private => _addPrivateCustomer,
+            },
             onImport: _importContacts,
           ),
           2 => const DealsPage(),
@@ -291,7 +312,10 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (isMobile) ...[const _Logo(size: 36), const SizedBox(width: 11)],
+          if (isMobile) ...[
+            const BrandMark(size: 36),
+            const SizedBox(width: 11),
+          ],
           Expanded(
             child: Text(
               title,
@@ -500,25 +524,6 @@ class _UserAvatar extends StatelessWidget {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: forest,
-        borderRadius: BorderRadius.circular(size / 3),
-      ),
-      child: Icon(Icons.grass_rounded, color: Colors.white, size: size * 0.58),
-    );
-  }
-}
-
 class _SideNavigation extends StatelessWidget {
   const _SideNavigation({required this.selected, required this.onSelect});
 
@@ -546,41 +551,22 @@ class _SideNavigation extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.only(left: 7, bottom: 38),
-            child: Row(
+            padding: EdgeInsets.only(left: 7, right: 4, bottom: 38),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Logo(size: 39),
-                SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'molenstraat',
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.35,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'RELATIONSHIPS & GROWTH',
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ],
+                BrandLogo(height: 24),
+                SizedBox(height: 8),
+                Text(
+                  'CRM · RELATIONSHIPS & GROWTH',
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
                   ),
                 ),
               ],
