@@ -43,7 +43,12 @@ Runs on Android and on the web at **https://crm-molenstraat.web.app**.
 - **Consignment (dépôt-vente):** bikes placed at dealers, tracked by frame number and model.
   Place several bikes at once (one frame number per line), mark as sold (with paid / not paid), returned,
   or move to another dealer; every bike keeps a history. Search by frame number, filter by status or dealer,
-  see value at dealers and amounts still owed, export as CSV. Dealers holding bikes can't be deleted.
+  see value at dealers and amounts still owed, export as CSV. The list is grouped per dealer (A–Z) with
+  each dealer's bike count and total. *PDF report* saves what the list shows as an A4 report: a summary
+  (at dealers, sold not paid, sold and paid, returned), then one section per dealer with contact, their
+  dépôt-vente margin, and per bike the days at the dealer, status, retail price, margin and dealer price,
+  with a subtotal. Long sections continue over several pages. Pick one dealer first for a statement to hand to that dealer.
+  Dealers holding bikes can't be deleted.
 - **Tasks:** to-dos with due date/time, optionally linked to a dealer or private customer, grouped as
   Overdue / Today / Upcoming / Completed. A new name typed in the task's *Customer* field is saved as a
   private customer with the task.

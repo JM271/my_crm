@@ -251,12 +251,7 @@ List<String> _modelNames([String? current]) => [
 ];
 
 /// Retail price of a consignment model.
-double? _modelPrice(String model) {
-  for (final m in consignmentModels) {
-    if (m.name == model) return m.price;
-  }
-  return null;
-}
+double? _modelPrice(String model) => consignmentRetail(model);
 
 /// Dépôt-vente margin of the dealer [contactId].
 double _depotMargin(CrmStore store, String? contactId) =>

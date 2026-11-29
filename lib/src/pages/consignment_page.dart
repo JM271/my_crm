@@ -4,12 +4,17 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
+import '../brand.dart';
+import '../consignment_report.dart';
 import '../crm_store.dart';
+import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/consignment_forms.dart';
+import '../widgets/rows.dart';
 
 enum _BikeFilter {
   atDealer('At dealers'),
@@ -68,32 +73,87 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
     }
   }
 
+  /// Which bikes the list shows, for the report's subtitle.
+  String _scope(CrmStore store) {
+    final dealer = _dealerId == null
+        ? 'all dealers'
+        : store.contactById(_dealerId)?.name ?? 'one dealer';
+    final view = _search.text.trim().isNotEmpty
+        ? 'Search "${_search.text.trim()}"'
+        : _filter.label;
+    return '$view · $dealer';
+  }
+
+  /// Saves the bikes on screen as a PDF report, grouped per dealer.
+  Future<void> _report(CrmStore store, List<ConsignedBike> bikes) async {
+    if (bikes.isEmpty) {
+      showMessage(context, 'No bikes in this view to put in a report.');
+      return;
+    }
+    try {
+      Uint8List? logo;
+      try {
+        logo = (await rootBundle.load(logoAsset)).buffer.asUint8List();
+      } catch (_) {
+        // The report falls back to a text heading.
+      }
+      final bytes = await buildConsignmentReport(
+        store: store,
+        bikes: bikes,
+        scope: _scope(store),
+        logo: logo,
+      );
+      final now = store.now();
+      final uri = await FilePicker.saveFile(
+        fileName:
+            'molenstraat-consignment-report-${now.year}-'
+            '${now.month.toString().padLeft(2, '0')}-'
+            '${now.day.toString().padLeft(2, '0')}.pdf',
+        bytes: bytes,
+      );
+      if (uri == null && !kIsWeb) return;
+      if (mounted) {
+        showMessage(
+          context,
+          'Saved the report with ${bikes.length} '
+          '${bikes.length == 1 ? 'bike' : 'bikes'}.',
+        );
+      }
+    } catch (e) {
+      if (mounted) showMessage(context, 'Could not save the report: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = CrmScope.of(context);
     final q = ConsignedBike.normalizeFrame(_search.text);
     final text = _search.text.trim().toLowerCase();
-    final bikes =
-        store.bikes.where((b) {
-          if (_dealerId != null && b.contactId != _dealerId) return false;
-          if (text.isNotEmpty) {
-            final dealer = store.contactById(b.contactId);
-            final hit =
-                ConsignedBike.normalizeFrame(b.frameNumber).contains(q) ||
-                '${b.model} ${dealer?.name ?? ''} ${dealer?.city ?? ''}'
-                    .toLowerCase()
-                    .contains(text);
-            if (!hit) return false;
-            // A frame-number search finds the bike whatever its status.
-            return true;
-          }
-          return _filter.matches(b);
-        }).toList()..sort((a, b) {
-          final da = store.contactById(a.contactId)?.name ?? '';
-          final db = store.contactById(b.contactId)?.name ?? '';
-          final byDealer = da.toLowerCase().compareTo(db.toLowerCase());
-          return byDealer != 0 ? byDealer : a.placedAt.compareTo(b.placedAt);
-        });
+    final bikes = store.bikes.where((b) {
+      if (_dealerId != null && b.contactId != _dealerId) return false;
+      if (text.isNotEmpty) {
+        final dealer = store.contactById(b.contactId);
+        final hit =
+            ConsignedBike.normalizeFrame(b.frameNumber).contains(q) ||
+            '${b.model} ${dealer?.name ?? ''} ${dealer?.city ?? ''}'
+                .toLowerCase()
+                .contains(text);
+        if (!hit) return false;
+        // A frame-number search finds the bike whatever its status.
+        return true;
+      }
+      return _filter.matches(b);
+    }).toList()..sort(byPlacedThenFrame);
+
+    // One group per dealer, dealers A–Z, oldest bike first within each.
+    final byDealer = <String, List<ConsignedBike>>{};
+    for (final b in bikes) {
+      byDealer.putIfAbsent(b.contactId, () => []).add(b);
+    }
+    String dealerName(String id) =>
+        (store.contactById(id)?.name ?? '').toLowerCase();
+    final groups = byDealer.entries.toList()
+      ..sort((a, b) => dealerName(a.key).compareTo(dealerName(b.key)));
 
     final atDealers = store.bikesAtDealers;
     final dealersWithBikes = <String, List<ConsignedBike>>{};
@@ -116,6 +176,11 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
                 tooltip: 'Export as CSV',
                 onPressed: () => _export(store),
                 icon: const Icon(Icons.download_rounded, color: accent),
+              ),
+              IconButton(
+                tooltip: 'PDF report',
+                onPressed: () => _report(store, bikes),
+                icon: const Icon(Icons.picture_as_pdf_outlined, color: accent),
               ),
               const SizedBox(width: 6),
               PrimaryButton(
@@ -227,11 +292,77 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
                       : 'No bikes in this view.',
                 )
               else
-                for (final b in bikes) BikeRow(bike: b),
+                for (final g in groups) ...[
+                  _DealerHeader(dealerId: g.key, bikes: g.value),
+                  for (final b in g.value) BikeRow(bike: b, showDealer: false),
+                ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Heading above a dealer's bikes: shop, city, how many bikes and what
+/// they are worth (what the dealer pays). Tapping it opens the shop.
+class _DealerHeader extends StatelessWidget {
+  const _DealerHeader({required this.dealerId, required this.bikes});
+
+  final String dealerId;
+  final List<ConsignedBike> bikes;
+
+  @override
+  Widget build(BuildContext context) {
+    final dealer = CrmScope.of(context).contactById(dealerId);
+    final total = bikes.fold<double>(0, (sum, b) => sum + b.price);
+    return Material(
+      color: canvas,
+      child: InkWell(
+        onTap: dealer == null ? null : () => openContact(context, dealerId),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: line)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: dealer?.name ?? 'Unknown dealer',
+                        style: const TextStyle(
+                          color: ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (dealer != null && dealer.city.isNotEmpty)
+                        TextSpan(
+                          text: '  ${dealer.city}',
+                          style: const TextStyle(color: muted),
+                        ),
+                    ],
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '${bikes.length} ${bikes.length == 1 ? 'bike' : 'bikes'}'
+                ' · ${formatMoney(total)}',
+                style: const TextStyle(
+                  color: muted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

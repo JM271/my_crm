@@ -650,6 +650,15 @@ const consignmentModels = [
   (name: 'Storm', price: 2690.0),
 ];
 
+/// Retail price of the consignment model called [model] (null when it is
+/// not one of [consignmentModels]).
+double? consignmentRetail(String model) {
+  for (final m in consignmentModels) {
+    if (m.name == model) return m.price;
+  }
+  return null;
+}
+
 /// One bike to place: see `CrmStore.placeBikeBatch`.
 typedef NewBike = ({
   String frameNumber,

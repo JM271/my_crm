@@ -487,6 +487,42 @@ void main() {
       expect(find.text('LG-100'), findsNothing);
     });
 
+    testWidgets('consignment bikes are grouped per dealer, A to Z', (
+      tester,
+    ) async {
+      final store = await pump(tester);
+      // The demo data has bikes at Rheinrad Basel and TrottiCity Lausanne.
+      store.placeBikes(
+        contactId: 'c-lago',
+        frameNumbers: ['LG-1', 'LG-2'],
+        model: 'Mooi',
+        price: 2000,
+      );
+      store.placeBikes(
+        contactId: 'c-alpen',
+        frameNumbers: ['AP-1'],
+        model: 'Storm',
+        price: 1800,
+      );
+      await tester.tap(find.text('Consignment').first);
+      await tester.pumpAndSettle();
+
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      final alpen = top('1 bike · CHF 1,800');
+      final lago = top('2 bikes · CHF 4,000');
+      final rhein = top('2 bikes · CHF 5,000');
+      expect(alpen, lessThan(lago));
+      expect(lago, lessThan(rhein));
+      // Each dealer's bikes sit right under its heading.
+      expect(top('AP-1'), greaterThan(alpen));
+      expect(top('AP-1'), lessThan(lago));
+      expect(top('LG-1'), greaterThan(lago));
+      expect(top('LG-2'), lessThan(rhein));
+      // The heading names the dealer, so the rows don't repeat it.
+      expect(find.textContaining('Storm · Alpenrad'), findsNothing);
+      expect(find.textContaining('Storm · since'), findsOneWidget);
+    });
+
     testWidgets('settings change the name and currency', (tester) async {
       final store = await pump(tester);
       await tester.tap(find.byTooltip('Account'));
