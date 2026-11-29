@@ -125,12 +125,12 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         style: TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 400,
+        width: compactDialogWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             AppFormField(controller: _name, label: 'Your name'),
-            const SizedBox(height: 14),
+            const SizedBox(height: formGap),
             DropdownButtonFormField<String>(
               initialValue: _currency,
               decoration: inputDecoration('Currency'),
@@ -152,7 +152,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),

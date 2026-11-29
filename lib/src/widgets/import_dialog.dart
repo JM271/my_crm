@@ -45,7 +45,7 @@ Future<bool> importContactsFromCsv(BuildContext context) async {
         style: TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 440,
+        width: formDialogWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,8 +80,6 @@ Future<bool> importContactsFromCsv(BuildContext context) async {
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       child: Row(
                         children: [
-                          ContactAvatar(name: d.name, radius: 14),
-                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               d.city.isEmpty ? d.name : '${d.name} · ${d.city}',
@@ -107,7 +105,9 @@ Future<bool> importContactsFromCsv(BuildContext context) async {
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),

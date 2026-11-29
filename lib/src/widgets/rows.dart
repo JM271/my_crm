@@ -95,8 +95,6 @@ class ContactRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ContactAvatar(name: contact.name, radius: compact ? 18 : 21),
-            const SizedBox(width: 12),
             Expanded(
               flex: 5,
               child: Column(

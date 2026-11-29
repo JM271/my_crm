@@ -103,7 +103,7 @@ class _LogDialogState extends State<_LogDialog> {
         style: const TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 440,
+        width: formDialogWidth,
         child: Form(
           key: _formKey,
           child: Column(
@@ -123,13 +123,13 @@ class _LogDialogState extends State<_LogDialog> {
                 showSelectedIcon: false,
                 onSelectionChanged: (s) => setState(() => _kind = s.first),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: formGap),
               OutlinedButton.icon(
                 onPressed: _pickDate,
                 icon: const Icon(Icons.event_rounded, size: 18),
                 label: Text(formatDay(_at, widget.store.now())),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: formGap),
               AppFormField(
                 controller: _note,
                 label: 'What happened?',
@@ -149,7 +149,9 @@ class _LogDialogState extends State<_LogDialog> {
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),

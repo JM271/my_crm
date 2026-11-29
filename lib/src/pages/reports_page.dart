@@ -130,8 +130,6 @@ class ReportsPage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
-                      ContactAvatar(name: contact.name),
-                      const SizedBox(width: 11),
                       Expanded(
                         child: Text(
                           contact.city.isEmpty

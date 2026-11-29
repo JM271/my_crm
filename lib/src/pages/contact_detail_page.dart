@@ -47,8 +47,6 @@ class ContactDetailPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              ContactAvatar(name: contact.name, radius: 30),
-              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
 
@@ -137,32 +136,6 @@ class PrimaryButton extends StatelessWidget {
       label: Text(label),
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      ),
-    );
-  }
-}
-
-class ContactAvatar extends StatelessWidget {
-  const ContactAvatar({super.key, required this.name, this.radius = 18});
-
-  final String name;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette =
-        avatarPalettes[name.codeUnits.fold(0, (a, b) => a + b) %
-            avatarPalettes.length];
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: palette.$1,
-      child: Text(
-        initialsOf(name),
-        style: TextStyle(
-          color: palette.$2,
-          fontSize: radius * 0.6,
-          fontWeight: FontWeight.w700,
-        ),
       ),
     );
   }
@@ -323,10 +296,40 @@ class AppFormField extends StatelessWidget {
   }
 }
 
+// ------------------------------------------------------------ entry forms
+
+/// Space between the fields of an entry form.
+const formGap = 20.0;
+
+/// Space between fields side by side.
+const formColumnGap = 16.0;
+
+/// Space above a labelled group in a form, e.g. "How did you find them?".
+const formSectionGap = 26.0;
+
+/// Space between a group's label and its choices.
+const formLabelGap = 10.0;
+
+/// Width of a form dialog on a wide screen.
+const formDialogWidth = 520.0;
+
+/// Width of a dialog with only a field or two.
+const compactDialogWidth = 460.0;
+
+/// Padding of form dialogs: room around the title, fields and buttons.
+const dialogTitlePadding = EdgeInsets.fromLTRB(28, 28, 28, 0);
+const dialogContentPadding = EdgeInsets.fromLTRB(28, 22, 28, 8);
+const dialogActionsPadding = EdgeInsets.fromLTRB(28, 16, 28, 24);
+
+/// Top padding inside a form's scroll area: room for the first field's
+/// floating label, which the scroll area would otherwise clip.
+const formScrollPadding = EdgeInsets.only(top: 8);
+
 InputDecoration inputDecoration(String label, [String? hint]) =>
     InputDecoration(
       labelText: label,
       hintText: hint,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       filled: true,
       fillColor: canvas,
       border: OutlineInputBorder(

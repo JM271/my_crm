@@ -417,10 +417,11 @@ class _PlaceBikesFormState extends State<_PlaceBikesForm> {
         style: TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 480,
+        width: formDialogWidth,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            padding: formScrollPadding,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,7 +436,7 @@ class _PlaceBikesFormState extends State<_PlaceBikesForm> {
                     _reprice();
                   }),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: formSectionGap),
                 const Text(
                   'Add bikes',
                   style: TextStyle(
@@ -494,7 +495,7 @@ class _PlaceBikesFormState extends State<_PlaceBikesForm> {
                   ),
                 ],
                 if (count > 0) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: formGap),
                   Row(
                     children: [
                       Expanded(
@@ -514,7 +515,7 @@ class _PlaceBikesFormState extends State<_PlaceBikesForm> {
                     ],
                   ),
                 ],
-                const SizedBox(height: 18),
+                const SizedBox(height: formSectionGap),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final at = await _pickDay(
@@ -527,14 +528,16 @@ class _PlaceBikesFormState extends State<_PlaceBikesForm> {
                   icon: const Icon(Icons.event_rounded, size: 18),
                   label: Text('Placed ${formatDay(_placedAt, store.now())}'),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: formGap),
                 AppFormField(controller: _notes, label: 'Notes', maxLines: 2),
               ],
             ),
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -732,10 +735,11 @@ class _EditBikeFormState extends State<_EditBikeForm> {
         style: TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 440,
+        width: formDialogWidth,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            padding: formScrollPadding,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -760,14 +764,14 @@ class _EditBikeFormState extends State<_EditBikeForm> {
                     }
                   }),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: formGap),
                 TextFormField(
                   controller: _frame,
                   style: _frameStyle.copyWith(fontSize: 14),
                   decoration: inputDecoration('Frame number'),
                   validator: _validateFrame,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: formGap),
                 AppFormField(
                   controller: _price,
                   label: 'Price per bike ($currencyLabel)',
@@ -777,14 +781,16 @@ class _EditBikeFormState extends State<_EditBikeForm> {
                   validator: (v) =>
                       parseMoney(v ?? '') == null ? 'Enter a price' : null,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: formGap),
                 AppFormField(controller: _notes, label: 'Notes', maxLines: 2),
               ],
             ),
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -836,7 +842,7 @@ class _SellDialogState extends State<_SellDialog> {
         style: const TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 400,
+        width: compactDialogWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -846,7 +852,7 @@ class _SellDialogState extends State<_SellDialog> {
               'Dealer owes you ${formatMoney(bike.price)}.',
               style: const TextStyle(color: muted, fontSize: 13),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: formGap),
             OutlinedButton.icon(
               onPressed: () async {
                 final at = await _pickDay(context, store, title: 'Sold on');
@@ -855,7 +861,7 @@ class _SellDialogState extends State<_SellDialog> {
               icon: const Icon(Icons.event_rounded, size: 18),
               label: Text('Sold ${formatDay(_at, store.now()).toLowerCase()}'),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: formGap),
             AppFormField(
               controller: _salePrice,
               label: 'Sold to customer for (optional)',
@@ -875,7 +881,9 @@ class _SellDialogState extends State<_SellDialog> {
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -948,7 +956,7 @@ class _MoveDialogState extends State<_MoveDialog> {
         style: const TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 420,
+        width: compactDialogWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -958,7 +966,7 @@ class _MoveDialogState extends State<_MoveDialog> {
                 'Now at ${store.contactById(bike.contactId)?.name ?? '?'}',
                 style: const TextStyle(color: muted, fontSize: 13),
               ),
-            const SizedBox(height: 14),
+            const SizedBox(height: formGap),
             DealerPicker(
               store: store,
               selectedId: _to,
@@ -977,7 +985,7 @@ class _MoveDialogState extends State<_MoveDialog> {
                 style: const TextStyle(color: muted, fontSize: 12),
               ),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: formGap),
             OutlinedButton.icon(
               onPressed: () async {
                 final at = await _pickDay(context, store, title: 'Moved on');
@@ -989,7 +997,9 @@ class _MoveDialogState extends State<_MoveDialog> {
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),

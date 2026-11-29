@@ -35,12 +35,13 @@ class _Choices<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 10,
+      runSpacing: 10,
       children: [
         for (final o in options)
           ChoiceChip(
             label: Text(label(o)),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             selected: selected == o,
             showCheckmark: false,
             selectedColor: sage,
@@ -48,7 +49,7 @@ class _Choices<T> extends StatelessWidget {
             labelStyle: TextStyle(
               color: selected == o ? forest : ink,
               fontWeight: FontWeight.w600,
-              fontSize: 12,
+              fontSize: 13,
             ),
             onSelected: (_) => onSelected(o),
           ),
@@ -119,10 +120,11 @@ class _ProspectFormState extends State<_ProspectForm> {
     return AlertDialog(
       title: const Text('New prospect', style: _titleStyle),
       content: SizedBox(
-        width: 440,
+        width: formDialogWidth,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            padding: formScrollPadding,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,13 +138,13 @@ class _ProspectFormState extends State<_ProspectForm> {
                       ? 'Please enter a shop name'
                       : null,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: formGap),
                 Row(
                   children: [
                     Expanded(
                       child: AppFormField(controller: _city, label: 'City'),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: formColumnGap),
                     Expanded(
                       child: AppFormField(
                         controller: _phone,
@@ -152,9 +154,9 @@ class _ProspectFormState extends State<_ProspectForm> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: formSectionGap),
                 const Text('How did you find them?', style: _labelStyle),
-                const SizedBox(height: 8),
+                const SizedBox(height: formLabelGap),
                 _Choices<LeadSource>(
                   options: LeadSource.values,
                   selected: _source,
@@ -162,7 +164,7 @@ class _ProspectFormState extends State<_ProspectForm> {
                   onSelected: (s) =>
                       setState(() => _source = _source == s ? null : s),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: formSectionGap),
                 AppFormField(
                   controller: _note,
                   label: 'First note',
@@ -174,7 +176,9 @@ class _ProspectFormState extends State<_ProspectForm> {
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -308,8 +312,9 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
         style: _titleStyle,
       ),
       content: SizedBox(
-        width: 440,
+        width: formDialogWidth,
         child: SingleChildScrollView(
+          padding: formScrollPadding,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -329,9 +334,9 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
                   ),
                 ),
               if (_outcome == _Outcome.notInterested) ...[
-                const SizedBox(height: 18),
+                const SizedBox(height: formSectionGap),
                 const Text('Why not?', style: _labelStyle),
-                const SizedBox(height: 8),
+                const SizedBox(height: formLabelGap),
                 _Choices<NotInterestedReason>(
                   options: NotInterestedReason.values,
                   selected: _reason,
@@ -341,9 +346,9 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
                     _missing = false;
                   }),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: formSectionGap),
                 const Text('Ask again?', style: _labelStyle),
-                const SizedBox(height: 8),
+                const SizedBox(height: formLabelGap),
                 _Choices<int?>(
                   options: const [null, 3, 6, 12],
                   selected: _tryAgainMonths,
@@ -355,15 +360,13 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
                   onSelected: (m) => setState(() => _tryAgainMonths = m),
                 ),
               ] else if (_outcome != null) ...[
-                const SizedBox(height: 18),
-                const Text('Next step', style: _labelStyle),
-                const SizedBox(height: 8),
+                const SizedBox(height: formSectionGap),
                 AppFormField(
                   controller: _step,
-                  label: 'What',
+                  label: 'Next step',
                   hint: 'Leave empty for no next step',
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: _pickDate,
                   icon: const Icon(Icons.event_rounded, size: 18),
@@ -374,7 +377,9 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -435,13 +440,13 @@ class _NotInterestedDialogState extends State<_NotInterestedDialog> {
         style: _titleStyle,
       ),
       content: SizedBox(
-        width: 440,
+        width: formDialogWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Why not?', style: _labelStyle),
-            const SizedBox(height: 8),
+            const SizedBox(height: formLabelGap),
             _Choices<NotInterestedReason>(
               options: NotInterestedReason.values,
               selected: _reason,
@@ -459,9 +464,9 @@ class _NotInterestedDialogState extends State<_NotInterestedDialog> {
                   style: TextStyle(color: danger, fontSize: 12),
                 ),
               ),
-            const SizedBox(height: 18),
+            const SizedBox(height: formSectionGap),
             const Text('Ask again?', style: _labelStyle),
-            const SizedBox(height: 8),
+            const SizedBox(height: formLabelGap),
             _Choices<int?>(
               options: const [null, 3, 6, 12],
               selected: _tryAgainMonths,
@@ -475,7 +480,9 @@ class _NotInterestedDialogState extends State<_NotInterestedDialog> {
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -569,7 +576,7 @@ class _OfferDialogState extends State<_OfferDialog> {
         style: _titleStyle,
       ),
       content: SizedBox(
-        width: 440,
+        width: formDialogWidth,
         child: Form(
           key: _formKey,
           child: Column(
@@ -583,7 +590,7 @@ class _OfferDialogState extends State<_OfferDialog> {
                 onSelected: _pick,
               ),
               if (depot != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: formLabelGap),
                 Text(
                   depot
                       ? 'We place bikes in the shop; they pay us when one '
@@ -591,7 +598,7 @@ class _OfferDialogState extends State<_OfferDialog> {
                       : 'They buy bikes for their own stock.',
                   style: const TextStyle(color: muted, fontSize: 12),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: formGap),
                 AppFormField(
                   controller: _margin,
                   label: 'Their margin %',
@@ -611,7 +618,9 @@ class _OfferDialogState extends State<_OfferDialog> {
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),

@@ -96,15 +96,16 @@ class _FormDialog extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 440,
+        width: formDialogWidth,
         child: Form(
           key: formKey,
           child: SingleChildScrollView(
+            padding: formScrollPadding,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 14),
+                  if (i > 0) const SizedBox(height: formGap),
                   children[i],
                 ],
               ],
@@ -112,7 +113,9 @@ class _FormDialog extends StatelessWidget {
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
@@ -282,7 +285,7 @@ class _ContactFormState extends State<_ContactForm> {
                 onChanged: (t) => setState(() => _type = t ?? _type),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: formColumnGap),
             Expanded(
               child: DropdownButtonFormField<ContactStatus>(
                 initialValue: _status,
@@ -326,7 +329,7 @@ class _ContactFormState extends State<_ContactForm> {
                 validator: _validMargin,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: formColumnGap),
             Expanded(
               child: AppFormField(
                 controller: _stockMargin,
@@ -364,14 +367,14 @@ class _ContactFormState extends State<_ContactForm> {
         Row(
           children: [
             SizedBox(
-              width: 110,
+              width: 140,
               child: AppFormField(
                 controller: _zip,
                 label: 'Postal code',
                 keyboardType: TextInputType.number,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: formColumnGap),
             Expanded(
               child: AppFormField(
                 controller: _city,
@@ -446,14 +449,14 @@ class _ContactFormState extends State<_ContactForm> {
         Row(
           children: [
             SizedBox(
-              width: 110,
+              width: 140,
               child: AppFormField(
                 controller: _zip,
                 label: 'Postal code',
                 keyboardType: TextInputType.number,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: formColumnGap),
             Expanded(
               child: AppFormField(
                 controller: _city,
@@ -861,10 +864,10 @@ class _AdaptiveFormDialog extends StatelessWidget {
         body: Form(
           key: formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
             children: [
               for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) const SizedBox(height: 14),
+                if (i > 0) const SizedBox(height: formGap),
                 children[i],
               ],
             ],
@@ -872,7 +875,7 @@ class _AdaptiveFormDialog extends StatelessWidget {
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
             child: FilledButton(
               onPressed: onSubmit,
               style: FilledButton.styleFrom(

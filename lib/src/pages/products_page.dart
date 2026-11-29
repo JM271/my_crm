@@ -312,7 +312,7 @@ class _ProductFormState extends State<_ProductForm> {
         style: const TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       content: SizedBox(
-        width: 400,
+        width: compactDialogWidth,
         child: Form(
           key: _formKey,
           child: Column(
@@ -327,12 +327,12 @@ class _ProductFormState extends State<_ProductForm> {
                     ? 'Please enter a name'
                     : null,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: formGap),
               AppFormField(
                 controller: _sku,
                 label: 'Article number (optional)',
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: formGap),
               AppFormField(
                 controller: _price,
                 label: 'Dealer price ($currencyLabel)',
@@ -351,7 +351,9 @@ class _ProductFormState extends State<_ProductForm> {
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
+      actionsPadding: dialogActionsPadding,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
