@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_crm/main.dart';
+import 'package:my_crm/src/contact_import.dart';
 import 'package:my_crm/src/crm_store.dart';
 import 'package:my_crm/src/models.dart';
+import 'package:my_crm/src/pages/prospects_board.dart';
+import 'package:my_crm/src/widgets/forms.dart';
 
 DateTime fixedNow() => DateTime(2026, 11, 23, 9);
 
@@ -212,6 +215,54 @@ void main() {
       );
       expect(back.source, LeadSource.fair);
     });
+
+    test('a reason is only kept for a shop that said no', () async {
+      final store = await loadStore();
+      final no = store.addContact(
+        name: 'Velo Nein',
+        status: ContactStatus.notInterested,
+        notInterestedReason: NotInterestedReason.noSpace,
+      );
+      final yes = store.addContact(
+        name: 'Velo Ja',
+        status: ContactStatus.interested,
+        notInterestedReason: NotInterestedReason.noSpace,
+      );
+      expect(no.notInterestedReason, NotInterestedReason.noSpace);
+      expect(yes.notInterestedReason, isNull);
+    });
+
+    test('the dealers CSV keeps stages, source and reason', () async {
+      final store = await loadStore();
+      final approached = store.addContact(
+        name: 'Velo Eins',
+        source: LeadSource.fair,
+      );
+      store.setStatus(approached.id, ContactStatus.approached);
+      final interested = store.addContact(
+        name: 'Velo Zwei',
+        source: LeadSource.referral,
+      );
+      store.setStatus(interested.id, ContactStatus.interested);
+      final declined = store.addContact(name: 'Velo Drei');
+      store.markNotInterested(declined.id, NotInterestedReason.otherBrand);
+
+      final fresh = CrmStore(storage: MemoryStorage(), clock: fixedNow);
+      fresh.importContacts(
+        contactsFromCsv(utf8.encode(store.exportDealersCsv())),
+      );
+      Contact named(String n) => fresh.contacts.firstWhere((c) => c.name == n);
+      expect(named('Velo Eins').status, ContactStatus.approached);
+      expect(named('Velo Eins').source, LeadSource.fair);
+      expect(named('Velo Zwei').status, ContactStatus.interested);
+      expect(named('Velo Zwei').source, LeadSource.referral);
+      expect(named('Velo Drei').status, ContactStatus.notInterested);
+      expect(
+        named('Velo Drei').notInterestedReason,
+        NotInterestedReason.otherBrand,
+      );
+      expect(named('Velo Drei').source, isNull);
+    });
   });
 
   group('prospect screens', () {
@@ -313,6 +364,78 @@ void main() {
       final next = store.nextStepFor(shop.id)!;
       expect(next.title, 'Send the offer');
       expect(next.due, DateTime(2026, 11, 25, 9));
+    });
+
+    testWidgets('after a call: no decision yet keeps an interested shop', (
+      tester,
+    ) async {
+      final store = await pump(tester);
+      final shop = store.addContact(name: 'Velo Neu');
+      store.setStatus(shop.id, ContactStatus.interested);
+      await openProspects(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ProspectCard, 'Velo Neu'),
+          matching: find.byTooltip('Prospect actions'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log call / visit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'What happened?'),
+        'Still thinking about the offer',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('No decision yet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(store.contactById(shop.id)!.status, ContactStatus.interested);
+      expect(store.nextStepFor(shop.id)!.title, 'Call back');
+    });
+
+    testWidgets('the dealer form asks why a shop is not interested', (
+      tester,
+    ) async {
+      final store = await pump(tester);
+      final shop = store.addContact(name: 'Velo Neu');
+      final context = tester.element(find.byType(Scaffold).first);
+      showContactForm(context, existing: shop);
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.widgetWithText(
+          DropdownButtonFormField<ContactStatus>,
+          'To approach',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not interested').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a reason'), findsOneWidget);
+      expect(store.contactById(shop.id)!.status, ContactStatus.lead);
+
+      await tester.tap(
+        find.widgetWithText(
+          DropdownButtonFormField<NotInterestedReason>,
+          'Why not?',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Price or margin').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final saved = store.contactById(shop.id)!;
+      expect(saved.status, ContactStatus.notInterested);
+      expect(saved.notInterestedReason, NotInterestedReason.margin);
     });
 
     testWidgets('after a call: not interested, ask again in 6 months', (

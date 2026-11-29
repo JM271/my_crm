@@ -51,7 +51,7 @@ Runs on Android and on the web at **https://crm-molenstraat.web.app**.
   where shops come from, top cities, value per stage, products sold, top customers, task progress
 
 - **Settings:** your name and currency (CHF or EUR).
-- **Export & backup:** export dealers as CSV (re-importable, opens in Excel), save a full JSON backup and restore it.
+- **Export & backup:** export dealers as CSV (re-importable with their stage, how they were found and why they said no; opens in Excel), save a full JSON backup and restore it.
 
 The CRM is an **Android app** (tested on a Pixel 8a) and a **web app** at https://crm-molenstraat.web.app.
 Both sign in to the same online database. The macOS build is for development only and keeps demo

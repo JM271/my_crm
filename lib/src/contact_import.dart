@@ -16,6 +16,8 @@ class ContactDraft {
     this.website = '',
     this.notes = '',
     this.status = ContactStatus.lead,
+    this.source,
+    this.notInterestedReason,
     this.createdAt,
   });
 
@@ -31,6 +33,12 @@ class ContactDraft {
   final String website;
   final String notes;
   final ContactStatus status;
+
+  /// How the shop was found (null: not in the file or not recognised).
+  final LeadSource? source;
+
+  /// Why the shop said no (only with [ContactStatus.notInterested]).
+  final NotInterestedReason? notInterestedReason;
   final DateTime? createdAt;
 }
 
@@ -113,6 +121,8 @@ const _columns = {
   'website': ['websiteurl', 'website', 'companydomainname', 'domain', 'url'],
   'type': ['shoptype', 'type', 'category', 'industry'],
   'stage': ['lifecyclestage', 'status', 'leadstatus'],
+  'source': ['foundvia', 'leadsource', 'source'],
+  'reason': ['reasonforno', 'notinterestedreason', 'reason'],
   'created': ['createdate', 'createdon', 'createdat', 'datecreated'],
 };
 
@@ -120,6 +130,10 @@ const _columns = {
 ContactStatus statusFromLifecycle(String value) {
   final v = _normalize(value);
   if (v.isEmpty) return ContactStatus.lead;
+  // Our own prospect stages, as the CSV export writes them.
+  if (v == 'approached') return ContactStatus.approached;
+  if (v == 'interested') return ContactStatus.interested;
+  if (v == 'notinterested') return ContactStatus.notInterested;
   if (['customer', 'evangelist', 'klant', 'kunde'].contains(v)) {
     return ContactStatus.klant;
   }
@@ -130,8 +144,23 @@ ContactStatus statusFromLifecycle(String value) {
   if (['depotvente', 'dptvente', 'consignment', 'kommission'].contains(v)) {
     return ContactStatus.depotVente;
   }
-  // lead, subscriber, marketingqualifiedlead, opportunity, other, …
+  // lead, to approach, subscriber, marketingqualifiedlead, opportunity, …
   return ContactStatus.lead;
+}
+
+/// The value of [values] whose label or name matches [text], ignoring case,
+/// spaces and punctuation (null when none does).
+T? _labelled<T extends Enum>(
+  List<T> values,
+  String Function(T) label,
+  String text,
+) {
+  final v = _normalize(text);
+  if (v.isEmpty) return null;
+  for (final e in values) {
+    if (_normalize(label(e)) == v || _normalize(e.name) == v) return e;
+  }
+  return null;
 }
 
 ShopType _typeFrom(String value) {
@@ -172,6 +201,7 @@ List<ContactDraft> contactsFromCsv(List<int> bytes) {
   final city = col('city'), website = col('website'), type = col('type');
   final street = col('street'), zip = col('zip'), notes = col('notes');
   final stage = col('stage'), created = col('created');
+  final source = col('source'), reason = col('reason');
   if ([shop, first, last, person, email].every((c) => c == null)) {
     throw const CsvImportException(
       'No name or email column found. Expected columns like '
@@ -198,6 +228,7 @@ List<ContactDraft> contactsFromCsv(List<int> bytes) {
     if (name.isEmpty) continue;
     final site = cell(row, website);
     final givenType = _typeFrom(cell(row, type));
+    final status = statusFromLifecycle(cell(row, stage));
     drafts.add(
       ContactDraft(
         name: name,
@@ -212,7 +243,15 @@ List<ContactDraft> contactsFromCsv(List<int> bytes) {
         type: givenType != ShopType.unknown
             ? givenType
             : ShopType.guess(name, site),
-        status: statusFromLifecycle(cell(row, stage)),
+        status: status,
+        source: _labelled(LeadSource.values, (s) => s.label, cell(row, source)),
+        notInterestedReason: status == ContactStatus.notInterested
+            ? _labelled(
+                NotInterestedReason.values,
+                (r) => r.label,
+                cell(row, reason),
+              )
+            : null,
         createdAt: DateTime.tryParse(cell(row, created)),
       ),
     );

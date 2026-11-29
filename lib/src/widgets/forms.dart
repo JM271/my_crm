@@ -173,6 +173,7 @@ class _ContactFormState extends State<_ContactForm> {
       m == null ? '' : formatMargin(m).replaceAll('%', '');
   late var _type = widget.existing?.type ?? ShopType.unknown;
   late var _source = widget.existing?.source;
+  late var _reason = widget.existing?.notInterestedReason;
 
   @override
   void dispose() {
@@ -216,6 +217,7 @@ class _ContactFormState extends State<_ContactForm> {
         depotMargin: _parseMargin(_depotMargin.text),
         stockMargin: _parseMargin(_stockMargin.text),
         source: _source,
+        notInterestedReason: _reason,
       );
     } else {
       final depot = _parseMargin(_depotMargin.text);
@@ -224,6 +226,8 @@ class _ContactFormState extends State<_ContactForm> {
         depotMargin: () => depot,
         stockMargin: () => stock,
         source: () => _source,
+        // Dropped by the store unless the shop is not interested.
+        notInterestedReason: () => _reason,
         name: _name.text.trim(),
         type: _type,
         contactPerson: _person.text.trim(),
@@ -296,6 +300,18 @@ class _ContactFormState extends State<_ContactForm> {
             ),
           ],
         ),
+        if (_status == ContactStatus.notInterested)
+          DropdownButtonFormField<NotInterestedReason>(
+            initialValue: _reason,
+            isExpanded: true,
+            decoration: inputDecoration('Why not?'),
+            items: [
+              for (final r in NotInterestedReason.values)
+                DropdownMenuItem(value: r, child: Text(r.label)),
+            ],
+            validator: (r) => r == null ? 'Choose a reason' : null,
+            onChanged: (r) => setState(() => _reason = r),
+          ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

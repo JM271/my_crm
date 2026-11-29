@@ -282,13 +282,13 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
             ? null
             : _addMonths(dateOnly(store.now()), _tryAgainMonths!),
       );
-    } else {
-      store.setStatus(
-        id,
-        outcome == _Outcome.interested
-            ? ContactStatus.interested
-            : ContactStatus.approached,
-      );
+    } else if (outcome == _Outcome.interested) {
+      store.setStatus(id, ContactStatus.interested);
+    } else if (store.contactById(id)?.status == ContactStatus.lead) {
+      // No decision yet: an interested shop stays interested.
+      store.setStatus(id, ContactStatus.approached);
+    }
+    if (outcome != _Outcome.notInterested) {
       final step = _step.text.trim();
       if (step.isNotEmpty) {
         store.addTask(title: step, due: _due, contactId: id);

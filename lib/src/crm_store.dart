@@ -280,6 +280,8 @@ class CrmStore extends ChangeNotifier {
         'Email',
         'Website URL',
         'Lifecycle Stage',
+        'Found via',
+        'Reason for no',
         'Last contact',
         'Notes',
         'Create Date',
@@ -296,6 +298,8 @@ class CrmStore extends ChangeNotifier {
           c.email,
           c.website,
           c.status.label,
+          c.source?.label ?? '',
+          c.notInterestedReason?.label ?? '',
           lastContactAt(c.id)?.toIso8601String() ?? '',
           c.notes,
           c.createdAt.toIso8601String(),
@@ -330,6 +334,7 @@ class CrmStore extends ChangeNotifier {
     double? depotMargin,
     double? stockMargin,
     LeadSource? source,
+    NotInterestedReason? notInterestedReason,
   }) {
     final contact = Contact(
       id: _newId(),
@@ -349,6 +354,9 @@ class CrmStore extends ChangeNotifier {
       depotMargin: depotMargin,
       stockMargin: stockMargin,
       source: source,
+      notInterestedReason: status == ContactStatus.notInterested
+          ? notInterestedReason
+          : null,
     );
     _contacts.insert(0, contact);
     _log(
@@ -414,6 +422,8 @@ class CrmStore extends ChangeNotifier {
     website: d.website,
     notes: d.notes,
     status: d.status,
+    source: d.source,
+    notInterestedReason: d.notInterestedReason,
     createdAt: d.createdAt?.toLocal() ?? now(),
   );
 
@@ -445,6 +455,7 @@ class CrmStore extends ChangeNotifier {
           email: fill(c.email, d.email),
           phone: fill(c.phone, d.phone),
           website: fill(c.website, d.website),
+          source: c.source == null && d.source != null ? () => d.source : null,
         );
         updated++;
       } else {
