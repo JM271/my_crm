@@ -230,37 +230,7 @@ class ContactsPage extends StatelessWidget {
         const SizedBox(height: 18),
         if (prospects)
           ProspectsBoard(matches: filter.matchesQuery)
-        else if (!private) ...[
-          StatsGrid(
-            stats: [
-              StatData(
-                title: 'All dealers',
-                value: '${store.contacts.length}',
-                subtitle: '+${store.contactsAddedThisMonth} this month',
-                icon: Icons.storefront_outlined,
-                color: forest,
-                background: sage,
-              ),
-              for (final (title, icon, statuses) in [
-                ('Prospects', Icons.bolt_rounded, ContactStatus.prospectStages),
-                (
-                  'Partners',
-                  Icons.workspace_premium_outlined,
-                  [ContactStatus.partner],
-                ),
-                (
-                  'Dépôt-vente',
-                  Icons.pedal_bike_outlined,
-                  [ContactStatus.depotVente],
-                ),
-                ('Customers', Icons.handshake_outlined, [ContactStatus.klant]),
-              ])
-                _statusStat(store, title, icon, statuses),
-            ],
-          ),
-          const SizedBox(height: 24),
-        ],
-        if (!prospects)
+        else
           ContactList(
             contacts: contacts,
             totalCount: contacts.length,
@@ -271,28 +241,6 @@ class ContactsPage extends StatelessWidget {
       ],
     );
   }
-}
-
-/// A stat tile counting the dealers in [statuses].
-StatData _statusStat(
-  CrmStore store,
-  String title,
-  IconData icon,
-  List<ContactStatus> statuses,
-) {
-  final n = statuses.fold(0, (sum, s) => sum + store.countWithStatus(s));
-  final total = store.contacts.length;
-  final (bg, fg) = statusColors(statuses.last);
-  return StatData(
-    title: title,
-    value: '$n',
-    subtitle: total == 0
-        ? 'No dealers yet'
-        : '${(n * 100 / total).round()}% of your dealers',
-    icon: icon,
-    color: fg,
-    background: bg,
-  );
 }
 
 class ContactList extends StatelessWidget {

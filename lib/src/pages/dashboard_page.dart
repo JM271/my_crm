@@ -19,47 +19,6 @@ String greetingFor(DateTime now) {
   return 'Good evening';
 }
 
-List<StatData> overviewStats(CrmStore store) {
-  final conversion = store.conversionRate;
-  final won = store.countInStage(DealStage.gewonnen);
-  return [
-    StatData(
-      title: 'Dealers',
-      value: '${store.contacts.length}',
-      subtitle: '+${store.contactsAddedThisMonth} this month',
-      icon: Icons.storefront_outlined,
-      color: forest,
-      background: sage,
-    ),
-    StatData(
-      title: 'Open deals',
-      value: formatMoney(store.openPipelineValue),
-      subtitle:
-          'in ${store.openDeals.length} '
-          '${store.openDeals.length == 1 ? 'deal' : 'deals'}',
-      icon: Icons.trending_up_rounded,
-      color: const Color(0xFFB36B35),
-      background: const Color(0xFFF9EDE2),
-    ),
-    StatData(
-      title: 'Won',
-      value: formatMoney(store.wonValue),
-      subtitle: '$won ${won == 1 ? 'deal' : 'deals'}',
-      icon: Icons.emoji_events_outlined,
-      color: const Color(0xFF5675B8),
-      background: const Color(0xFFEBEFF9),
-    ),
-    StatData(
-      title: 'Win rate',
-      value: conversion == null ? '–' : formatPercent(conversion),
-      subtitle: 'of closed deals',
-      icon: Icons.show_chart_rounded,
-      color: const Color(0xFF9A6EA8),
-      background: const Color(0xFFF3EDF5),
-    ),
-  ];
-}
-
 class DashboardPage extends StatelessWidget {
   const DashboardPage({
     super.key,
@@ -160,8 +119,6 @@ class DashboardPage extends StatelessWidget {
                 ],
               ),
             ],
-            const SizedBox(height: 26),
-            StatsGrid(stats: overviewStats(store)),
             const SizedBox(height: 26),
             if (wide) ...[
               IntrinsicHeight(

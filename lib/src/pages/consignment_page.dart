@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../crm_store.dart';
-import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -72,7 +71,6 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
   @override
   Widget build(BuildContext context) {
     final store = CrmScope.of(context);
-    final now = store.now();
     final q = ConsignedBike.normalizeFrame(_search.text);
     final text = _search.text.trim().toLowerCase();
     final bikes =
@@ -98,14 +96,6 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
         });
 
     final atDealers = store.bikesAtDealers;
-    final unpaid = store.bikesAwaitingPayment;
-    final soldLast30 = store.bikes
-        .where(
-          (b) =>
-              b.soldAt != null &&
-              b.soldAt!.isAfter(now.subtract(const Duration(days: 30))),
-        )
-        .length;
     final dealersWithBikes = <String, List<ConsignedBike>>{};
     for (final b in atDealers) {
       dealersWithBikes.putIfAbsent(b.contactId, () => []).add(b);
@@ -134,47 +124,6 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 24),
-        StatsGrid(
-          stats: [
-            StatData(
-              title: 'At dealers',
-              value: '${atDealers.length}',
-              subtitle:
-                  'at ${dealersWithBikes.length} '
-                  '${dealersWithBikes.length == 1 ? 'dealer' : 'dealers'}',
-              icon: Icons.pedal_bike_rounded,
-              color: forest,
-              background: sage,
-            ),
-            StatData(
-              title: 'Value at dealers',
-              value: formatMoney(store.consignmentValueAtDealers),
-              subtitle: 'at consignment prices',
-              icon: Icons.inventory_2_outlined,
-              color: const Color(0xFF5675B8),
-              background: const Color(0xFFEBEFF9),
-            ),
-            StatData(
-              title: 'Sold · unpaid',
-              value: formatMoney(store.consignmentAmountOwed),
-              subtitle:
-                  '${unpaid.length} ${unpaid.length == 1 ? 'bike' : 'bikes'} '
-                  'awaiting payment',
-              icon: Icons.payments_outlined,
-              color: const Color(0xFFB36B35),
-              background: const Color(0xFFF9EDE2),
-            ),
-            StatData(
-              title: 'Sold (30 days)',
-              value: '$soldLast30',
-              subtitle: 'by your dealers',
-              icon: Icons.sell_outlined,
-              color: const Color(0xFF9A6EA8),
-              background: const Color(0xFFF3EDF5),
-            ),
-          ],
         ),
         if (dealerSummary.isNotEmpty) ...[
           const SizedBox(height: 18),

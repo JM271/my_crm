@@ -6,7 +6,6 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/rows.dart';
-import 'dashboard_page.dart';
 
 class ReportsPage extends StatelessWidget {
   const ReportsPage({super.key});
@@ -398,8 +397,6 @@ class ReportsPage extends StatelessWidget {
           subtitle: 'Insight into how your network is growing.',
         ),
         const SizedBox(height: 24),
-        StatsGrid(stats: overviewStats(store)),
-        const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, constraints) {
             if (constraints.maxWidth < 820) {
