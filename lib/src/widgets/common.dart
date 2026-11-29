@@ -16,15 +16,32 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A Material (not a decorated Container) so ink splashes of rows inside
-    // the panel stay visible.
-    return Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
-        side: const BorderSide(color: line),
+    // the panel stay visible. A Fiori card: white, small corners, a soft
+    // shadow instead of a border.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(corner),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1A000000), blurRadius: 2),
+          BoxShadow(
+            color: Color(0x1A000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
-      child: Container(width: double.infinity, padding: padding, child: child),
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(corner),
+        ),
+        child: Container(
+          width: double.infinity,
+          padding: padding,
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -53,14 +70,14 @@ class PanelHeading extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   color: ink,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 subtitle,
-                style: const TextStyle(color: muted, fontSize: 11),
+                style: const TextStyle(color: muted, fontSize: 13),
               ),
             ],
           ),
@@ -96,9 +113,8 @@ class PageHeader extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
                   color: ink,
                 ),
               ),
@@ -134,9 +150,6 @@ class PrimaryButton extends StatelessWidget {
       onPressed: onPressed,
       icon: Icon(icon, size: 19),
       label: Text(label),
-      style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      ),
     );
   }
 }
@@ -156,16 +169,17 @@ class Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(corner),
+        border: Border.all(color: foreground.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: foreground,
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -174,25 +188,13 @@ class Tag extends StatelessWidget {
 }
 
 (Color, Color) statusColors(ContactStatus status) => switch (status) {
-  ContactStatus.klant => (const Color(0xFFE8F1EB), const Color(0xFF397452)),
-  ContactStatus.lead => (const Color(0xFFEEF0FA), const Color(0xFF5E6FA8)),
-  ContactStatus.approached => (
-    const Color(0xFFE6F2F4),
-    const Color(0xFF3F7C88),
-  ),
-  ContactStatus.interested => (
-    const Color(0xFFFBF3D9),
-    const Color(0xFF8F6D12),
-  ),
-  ContactStatus.notInterested => (
-    const Color(0xFFF0F0EE),
-    const Color(0xFF7A7A74),
-  ),
-  ContactStatus.partner => (const Color(0xFFF3EDF5), const Color(0xFF8A5E99)),
-  ContactStatus.depotVente => (
-    const Color(0xFFF9EFE4),
-    const Color(0xFFAE733B),
-  ),
+  ContactStatus.lead => (neutralSoft, neutral),
+  ContactStatus.approached => (informationSoft, information),
+  ContactStatus.interested => (criticalSoft, critical),
+  ContactStatus.notInterested => (negativeSoft, negative),
+  ContactStatus.klant => (positiveSoft, positive),
+  ContactStatus.partner => (tealSoft, teal),
+  ContactStatus.depotVente => (purpleSoft, purple),
 };
 
 class StatusTag extends StatelessWidget {
@@ -213,11 +215,13 @@ class StatusTag extends StatelessWidget {
 }
 
 Color stageColor(DealStage stage) => switch (stage) {
-  DealStage.nieuw => const Color(0xFF9EBD9C),
-  DealStage.inGesprek => const Color(0xFF5D9274),
-  DealStage.voorstel => const Color(0xFF3B7058),
-  DealStage.gewonnen => forestDark,
-  DealStage.verloren => const Color(0xFFC9B5AE),
+  // Open stages in greys that darken as a deal gets closer; won and lost
+  // in Fiori's positive and negative colours.
+  DealStage.nieuw => const Color(0xFFBFC4C8),
+  DealStage.inGesprek => const Color(0xFF878D93),
+  DealStage.voorstel => const Color(0xFF4A5056),
+  DealStage.gewonnen => positive,
+  DealStage.verloren => negative,
 };
 
 class StageTag extends StatelessWidget {
@@ -228,9 +232,9 @@ class StageTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (stage) {
-      DealStage.gewonnen => (sage, forest),
-      DealStage.verloren => (const Color(0xFFF6ECEA), danger),
-      _ => (canvas, ink),
+      DealStage.gewonnen => (positiveSoft, positive),
+      DealStage.verloren => (negativeSoft, negative),
+      _ => (neutralSoft, ink),
     };
     return Tag(label: stage.label, background: bg, foreground: fg);
   }
@@ -329,20 +333,25 @@ InputDecoration inputDecoration(String label, [String? hint]) =>
     InputDecoration(
       labelText: label,
       hintText: hint,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+      // Fiori fields: white with a grey border, the label always shown.
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      labelStyle: const TextStyle(color: muted),
+      floatingLabelStyle: const TextStyle(color: ink),
+      hintStyle: const TextStyle(color: Color(0xFF8C9094)),
       filled: true,
-      fillColor: canvas,
+      fillColor: Colors.white,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(corner),
+        borderSide: const BorderSide(color: fieldBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide: const BorderSide(color: line),
+        borderRadius: BorderRadius.circular(corner),
+        borderSide: const BorderSide(color: fieldBorder),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(11),
-        borderSide: const BorderSide(color: forest),
+        borderRadius: BorderRadius.circular(corner),
+        borderSide: const BorderSide(color: accent),
       ),
     );
 

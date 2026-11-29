@@ -61,7 +61,7 @@ class _Loading extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CircularProgressIndicator(color: forest),
+        const CircularProgressIndicator(color: accent),
         const SizedBox(height: 16),
         Text(message, style: const TextStyle(color: muted)),
       ],
@@ -229,7 +229,7 @@ class _SignInPageState extends State<SignInPage> {
         ],
         if (_info != null) ...[
           const SizedBox(height: 12),
-          Text(_info!, style: const TextStyle(color: forest, fontSize: 13)),
+          Text(_info!, style: const TextStyle(color: accent, fontSize: 13)),
         ],
         const SizedBox(height: 18),
         FilledButton(

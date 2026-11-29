@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'brand.dart';
 import 'crm_store.dart';
@@ -211,68 +212,75 @@ class _CrmShellState extends State<CrmShell> {
             onAddContact: _addContact,
           ),
         };
-        return Scaffold(
-          body: Row(
-            children: [
-              if (isDesktop)
-                _SideNavigation(selected: _page, onSelect: _selectPage),
-              Expanded(
-                child: SafeArea(
-                  child: Column(
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          // White status bar icons over the black shell bar.
+          value: SystemUiOverlayStyle.light,
+          child: Scaffold(
+            body: Column(
+              children: [
+                _ShellBar(
+                  title: _destinations[_page].label,
+                  isMobile: isMobile,
+                  searchController: _searchController,
+                  onQueryChanged: _onQueryChanged,
+                  onOpenTasks: () => _selectPage(4),
+                  onQuickAdd: _quickAdd,
+                  onImport: _importContacts,
+                ),
+                Expanded(
+                  child: Row(
+                    // Full height, so a short page starts at the top.
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _TopBar(
-                        title: _destinations[_page].label,
-                        isMobile: isMobile,
-                        searchController: _searchController,
-                        onQueryChanged: _onQueryChanged,
-                        onOpenTasks: () => _selectPage(4),
-                        onQuickAdd: _quickAdd,
-                        onImport: _importContacts,
-                      ),
+                      if (isDesktop)
+                        _SideNavigation(selected: _page, onSelect: _selectPage),
                       Expanded(
-                        child: SingleChildScrollView(
-                          controller: _scrollController,
-                          padding: EdgeInsets.fromLTRB(
-                            isMobile ? 18 : 36,
-                            24,
-                            isMobile ? 18 : 36,
-                            36,
+                        child: SafeArea(
+                          top: false,
+                          child: SingleChildScrollView(
+                            controller: _scrollController,
+                            padding: EdgeInsets.fromLTRB(
+                              isMobile ? 16 : 32,
+                              24,
+                              isMobile ? 16 : 32,
+                              36,
+                            ),
+                            child: page,
                           ),
-                          child: page,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+            bottomNavigationBar: isDesktop
+                ? null
+                : NavigationBar(
+                    height: 66,
+                    selectedIndex: _page,
+                    onDestinationSelected: _selectPage,
+                    labelBehavior:
+                        NavigationDestinationLabelBehavior.onlyShowSelected,
+                    destinations: [
+                      for (final d in _destinations)
+                        NavigationDestination(
+                          icon: Icon(d.icon),
+                          label: d.shortLabel,
+                        ),
+                    ],
+                  ),
           ),
-          bottomNavigationBar: isDesktop
-              ? null
-              : NavigationBar(
-                  height: 66,
-                  selectedIndex: _page,
-                  onDestinationSelected: _selectPage,
-                  backgroundColor: Colors.white,
-                  indicatorColor: sage,
-                  labelBehavior:
-                      NavigationDestinationLabelBehavior.onlyShowSelected,
-                  destinations: [
-                    for (final d in _destinations)
-                      NavigationDestination(
-                        icon: Icon(d.icon),
-                        label: d.shortLabel,
-                      ),
-                  ],
-                ),
         );
       },
     );
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({
+/// The black bar across the top (Fiori's shell bar): logo, page title,
+/// search, today's tasks and the account menu.
+class _ShellBar extends StatelessWidget {
+  const _ShellBar({
     required this.title,
     required this.isMobile,
     required this.searchController,
@@ -290,6 +298,8 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onQuickAdd;
   final VoidCallback onImport;
 
+  static const _iconColor = Colors.white;
+
   @override
   Widget build(BuildContext context) {
     final urgent = CrmScope.of(context).urgentTaskCount;
@@ -299,116 +309,147 @@ class _TopBar extends StatelessWidget {
       icon: Badge(
         isLabelVisible: urgent > 0,
         label: Text('$urgent'),
-        backgroundColor: const Color(0xFFE68A52),
-        child: const Icon(Icons.notifications_none_rounded, color: muted),
+        backgroundColor: negative,
+        child: const Icon(Icons.notifications_none_rounded, color: _iconColor),
       ),
     );
-    return Container(
-      height: 76,
-      padding: EdgeInsets.symmetric(horizontal: isMobile ? 18 : 36),
-      decoration: const BoxDecoration(
+    final titleText = Text(
+      title,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: line)),
       ),
-      child: Row(
-        children: [
-          if (isMobile) ...[
-            const BrandMark(size: 36),
-            const SizedBox(width: 11),
-          ],
-          Expanded(
-            child: Text(
-              title,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: ink,
-              ),
-            ),
-          ),
-          if (!isMobile) ...[
-            SizedBox(
-              width: 260,
-              height: 42,
-              child: TextField(
-                key: const Key('contact-search'),
-                controller: searchController,
-                onChanged: onQueryChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search dealers, cities...',
-                  hintStyle: const TextStyle(color: muted, fontSize: 13),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 19),
-                  suffixIcon: ValueListenableBuilder(
-                    valueListenable: searchController,
-                    builder: (context, value, _) => value.text.isEmpty
-                        ? const SizedBox.shrink()
-                        : IconButton(
-                            tooltip: 'Clear',
-                            icon: const Icon(Icons.close_rounded, size: 17),
+    );
+    return Material(
+      color: shellBar,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 52,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 20),
+            child: Row(
+              children: [
+                if (isMobile) ...[
+                  const BrandMark(size: 36),
+                  const SizedBox(width: 6),
+                  Expanded(child: titleText),
+                ] else ...[
+                  const BrandLogo(height: 20, white: true),
+                  Container(
+                    width: 1,
+                    height: 22,
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    color: Colors.white24,
+                  ),
+                  Expanded(child: titleText),
+                ],
+                if (!isMobile) ...[
+                  SizedBox(
+                    width: 280,
+                    height: 34,
+                    child: TextField(
+                      key: const Key('contact-search'),
+                      controller: searchController,
+                      onChanged: onQueryChanged,
+                      cursorColor: Colors.white,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: 'Search dealers, cities...',
+                        hintStyle: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 13,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          size: 18,
+                          color: Colors.white70,
+                        ),
+                        suffixIcon: ValueListenableBuilder(
+                          valueListenable: searchController,
+                          builder: (context, value, _) => value.text.isEmpty
+                              ? const SizedBox.shrink()
+                              : IconButton(
+                                  tooltip: 'Clear',
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: Colors.white70,
+                                  ),
+                                  onPressed: () {
+                                    searchController.clear();
+                                    onQueryChanged('');
+                                  },
+                                ),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withValues(alpha: 0.12),
+                        contentPadding: EdgeInsets.zero,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(corner),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(corner),
+                          borderSide: const BorderSide(color: Colors.white54),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  bell,
+                  const SizedBox(width: 8),
+                  _AccountMenu(onImport: onImport),
+                ] else ...[
+                  IconButton(
+                    tooltip: 'Search dealers',
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text('Search dealers'),
+                        content: TextField(
+                          autofocus: true,
+                          controller: searchController,
+                          onChanged: onQueryChanged,
+                          decoration: const InputDecoration(
+                            hintText: 'Shop, city, person or phone',
+                            prefixIcon: Icon(Icons.search_rounded),
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
                             onPressed: () {
                               searchController.clear();
                               onQueryChanged('');
+                              Navigator.pop(context);
                             },
+                            child: const Text('Clear'),
                           ),
-                  ),
-                  filled: true,
-                  fillColor: canvas,
-                  contentPadding: EdgeInsets.zero,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 18),
-            bell,
-            const SizedBox(width: 12),
-            _AccountMenu(onImport: onImport),
-          ] else ...[
-            IconButton(
-              tooltip: 'Search dealers',
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Search dealers'),
-                  content: TextField(
-                    autofocus: true,
-                    controller: searchController,
-                    onChanged: onQueryChanged,
-                    decoration: const InputDecoration(
-                      hintText: 'Shop, city, person or phone',
-                      prefixIcon: Icon(Icons.search_rounded),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Done'),
+                          ),
+                        ],
+                      ),
                     ),
+                    icon: const Icon(Icons.search_rounded, color: _iconColor),
                   ),
-                  actions: [
-                    TextButton(
-                      onPressed: () {
-                        searchController.clear();
-                        onQueryChanged('');
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Clear'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Done'),
-                    ),
-                  ],
-                ),
-              ),
-              icon: const Icon(Icons.search_rounded, color: muted),
+                  bell,
+                  IconButton(
+                    tooltip: 'Add',
+                    onPressed: onQuickAdd,
+                    icon: const Icon(Icons.add_rounded, color: _iconColor),
+                  ),
+                  const SizedBox(width: 4),
+                  _AccountMenu(onImport: onImport),
+                  const SizedBox(width: 6),
+                ],
+              ],
             ),
-            bell,
-            IconButton(
-              tooltip: 'Add',
-              onPressed: onQuickAdd,
-              icon: const Icon(Icons.add_circle_rounded, color: forest),
-            ),
-            _AccountMenu(onImport: onImport),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -496,34 +537,43 @@ class _AccountMenu extends StatelessWidget {
           const PopupMenuItem(value: 'signout', child: Text('Sign out')),
         ],
       ],
-      child: _UserAvatar(name: store.userName, radius: 19),
+      child: _UserAvatar(name: store.userName, radius: 16, onDark: true),
     );
   }
 }
 
 class _UserAvatar extends StatelessWidget {
-  const _UserAvatar({required this.name, required this.radius});
+  const _UserAvatar({
+    required this.name,
+    required this.radius,
+    this.onDark = false,
+  });
 
   final String name;
   final double radius;
+
+  /// White on the black shell bar, black elsewhere.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: const Color(0xFFF1E6DA),
+      backgroundColor: onDark ? Colors.white : accent,
       child: Text(
         initialsOf(name),
         style: TextStyle(
-          fontSize: radius * 0.6,
+          fontSize: radius * 0.62,
           fontWeight: FontWeight.w700,
-          color: forestDark,
+          color: onDark ? accent : Colors.white,
         ),
       ),
     );
   }
 }
 
+/// Fiori side navigation: flat white rows under the shell bar, the
+/// selected page marked with a grey background and a black bar.
 class _SideNavigation extends StatelessWidget {
   const _SideNavigation({required this.selected, required this.onSelect});
 
@@ -540,50 +590,16 @@ class _SideNavigation extends StatelessWidget {
       4: store.urgentTaskCount,
     };
     return Container(
-      width: 248,
+      width: 240,
       height: double.infinity,
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(right: BorderSide(color: line)),
       ),
-      padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 7, right: 4, bottom: 38),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                BrandLogo(height: 24),
-                SizedBox(height: 8),
-                Text(
-                  'CRM · RELATIONSHIPS & GROWTH',
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                  softWrap: false,
-                  style: TextStyle(
-                    color: muted,
-                    fontSize: 8,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(left: 10, bottom: 17),
-            child: Text(
-              'WORKSPACE',
-              style: TextStyle(
-                color: muted,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.15,
-              ),
-            ),
-          ),
+          const SizedBox(height: 8),
           for (var i = 0; i < _destinations.length; i++)
             _NavItem(
               icon: _destinations[i].icon,
@@ -593,42 +609,38 @@ class _SideNavigation extends StatelessWidget {
               onTap: () => onSelect(i),
             ),
           const Spacer(),
-          Material(
-            color: const Color(0xFFF5F7F4),
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => showSettingsDialog(context),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    _UserAvatar(name: store.userName, radius: 18),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            store.userName,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: ink,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
+          const Divider(height: 1),
+          InkWell(
+            onTap: () => showSettingsDialog(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: Row(
+                children: [
+                  _UserAvatar(name: store.userName, radius: 16),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          store.userName,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: ink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Settings · ${store.currency}',
-                            style: const TextStyle(color: muted, fontSize: 10),
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Settings · ${store.currency}',
+                          style: const TextStyle(color: muted, fontSize: 12),
+                        ),
+                      ],
                     ),
-                    const Icon(Icons.settings_outlined, size: 17, color: muted),
-                  ],
-                ),
+                  ),
+                  const Icon(Icons.settings_outlined, size: 18, color: muted),
+                ],
               ),
             ),
           ),
@@ -655,41 +667,45 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color: selected ? sage : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            child: Row(
-              children: [
-                Icon(icon, size: 19, color: selected ? forest : muted),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: selected ? forestDark : muted,
-                      fontSize: 12,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
+    return Material(
+      color: selected ? accentSoft : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.only(left: 13, right: 16),
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(
+                color: selected ? accent : Colors.transparent,
+                width: 3,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 19, color: selected ? accent : muted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: selected ? accent : ink,
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),
-                if (badge != null && badge! > 0)
-                  Text(
-                    '$badge',
-                    style: TextStyle(
-                      color: selected ? forest : muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+              ),
+              if (badge != null && badge! > 0)
+                Text(
+                  '$badge',
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),

@@ -30,7 +30,7 @@ class DealsPage extends StatelessWidget {
               IconButton(
                 tooltip: 'Products',
                 onPressed: () => openProducts(context),
-                icon: const Icon(Icons.pedal_bike_rounded, color: forest),
+                icon: const Icon(Icons.pedal_bike_rounded, color: accent),
               ),
               const SizedBox(width: 6),
               PrimaryButton(

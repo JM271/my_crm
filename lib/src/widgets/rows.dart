@@ -234,7 +234,7 @@ class DealTile extends StatelessWidget {
       if (showStage) deal.stage.label,
     ].join(' · ');
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(corner),
       onTap: () => showContactOrEdit(context, contact),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -363,13 +363,13 @@ class TaskTile extends StatelessWidget {
       children: [
         Checkbox(
           value: task.done,
-          activeColor: forest,
+          activeColor: accent,
           onChanged: (value) => store.toggleTask(task.id, value ?? false),
         ),
         const SizedBox(width: 4),
         Expanded(
           child: InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(corner),
             onTap: () => showTaskForm(context, existing: task),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
@@ -489,7 +489,7 @@ class PipelineCard extends StatelessWidget {
           ),
           const SizedBox(height: 19),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(corner),
             child: SizedBox(
               height: 9,
               child: total == 0

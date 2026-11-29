@@ -157,19 +157,19 @@ class ProspectCard extends StatelessWidget {
         c.notInterestedReason?.label ?? 'Not interested',
         muted,
       ),
-      null => ('No next step', const Color(0xFFAE733B)),
+      null => ('No next step', critical),
       final t => (
         '${t.title} · ${formatDay(t.due, now)}',
-        overdue ? danger : forest,
+        overdue ? danger : accent,
       ),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: canvas,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(corner),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(corner),
           onTap: () => openContact(context, c.id),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),

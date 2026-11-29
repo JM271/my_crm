@@ -115,7 +115,7 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
               IconButton(
                 tooltip: 'Export as CSV',
                 onPressed: () => _export(store),
-                icon: const Icon(Icons.download_rounded, color: forest),
+                icon: const Icon(Icons.download_rounded, color: accent),
               ),
               const SizedBox(width: 6),
               PrimaryButton(
@@ -138,11 +138,11 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
                   ),
                   selected: _dealerId == e.key,
                   showCheckmark: false,
-                  selectedColor: sage,
+                  selectedColor: accentSoft,
                   side: const BorderSide(color: line),
                   backgroundColor: Colors.white,
                   labelStyle: TextStyle(
-                    color: _dealerId == e.key ? forest : ink,
+                    color: _dealerId == e.key ? accent : ink,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -187,7 +187,7 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
                             fillColor: canvas,
                             contentPadding: EdgeInsets.zero,
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(corner),
                               borderSide: BorderSide.none,
                             ),
                           ),
@@ -198,11 +198,11 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
                           label: Text(f.label),
                           selected: _filter == f && _search.text.isEmpty,
                           showCheckmark: false,
-                          selectedColor: sage,
+                          selectedColor: accentSoft,
                           side: const BorderSide(color: line),
                           backgroundColor: Colors.white,
                           labelStyle: TextStyle(
-                            color: _filter == f ? forest : muted,
+                            color: _filter == f ? accent : muted,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),

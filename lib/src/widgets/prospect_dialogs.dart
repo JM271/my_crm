@@ -44,10 +44,10 @@ class _Choices<T> extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             selected: selected == o,
             showCheckmark: false,
-            selectedColor: sage,
-            side: BorderSide(color: selected == o ? forest : line),
+            selectedColor: accentSoft,
+            side: BorderSide(color: selected == o ? accent : line),
             labelStyle: TextStyle(
-              color: selected == o ? forest : ink,
+              color: selected == o ? accent : ink,
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),

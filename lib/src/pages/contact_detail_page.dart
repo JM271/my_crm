@@ -25,7 +25,7 @@ class ContactDetailPage extends StatelessWidget {
     if (contact == null) {
       // Deleted while open.
       return Scaffold(
-        appBar: AppBar(backgroundColor: Colors.white),
+        appBar: AppBar(),
         body: const EmptyState(
           icon: Icons.person_off_outlined,
           message: 'This contact no longer exists.',
@@ -187,7 +187,7 @@ class ContactDetailPage extends StatelessWidget {
             trailing: IconButton(
               tooltip: 'Add deal',
               onPressed: () => showDealForm(context, contactId: contact.id),
-              icon: const Icon(Icons.add_rounded, color: forest),
+              icon: const Icon(Icons.add_rounded, color: accent),
             ),
           ),
           const SizedBox(height: 6),
@@ -225,7 +225,7 @@ class ContactDetailPage extends StatelessWidget {
               trailing: IconButton(
                 tooltip: 'Place bikes',
                 onPressed: () => showBikeForm(context, contactId: contact.id),
-                icon: const Icon(Icons.add_rounded, color: forest),
+                icon: const Icon(Icons.add_rounded, color: accent),
               ),
             ),
           ),
@@ -271,7 +271,7 @@ class ContactDetailPage extends StatelessWidget {
             trailing: IconButton(
               tooltip: 'Add task',
               onPressed: () => showTaskForm(context, contactId: contact.id),
-              icon: const Icon(Icons.add_rounded, color: forest),
+              icon: const Icon(Icons.add_rounded, color: accent),
             ),
           ),
           const SizedBox(height: 6),
@@ -301,8 +301,8 @@ class ContactDetailPage extends StatelessWidget {
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Log'),
               style: FilledButton.styleFrom(
-                backgroundColor: sage,
-                foregroundColor: forest,
+                backgroundColor: accentSoft,
+                foregroundColor: accent,
               ),
             ),
           ),
@@ -321,17 +321,7 @@ class ContactDetailPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        title: Text(
-          private ? 'Private customer' : 'Dealer',
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: ink,
-          ),
-        ),
-        shape: const Border(bottom: BorderSide(color: line)),
+        title: Text(private ? 'Private customer' : 'Dealer'),
         actions: [
           if (contact.email.isNotEmpty)
             IconButton(
@@ -346,7 +336,7 @@ class ContactDetailPage extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Delete',
-            icon: const Icon(Icons.delete_outline_rounded, color: danger),
+            icon: const Icon(Icons.delete_outline_rounded),
             onPressed: () async {
               final navigator = Navigator.of(context);
               await deleteContactWithConfirm(context, contact);
@@ -456,10 +446,8 @@ class _ProspectPanel extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
             decoration: BoxDecoration(
-              color: next == null && !declined
-                  ? const Color(0xFFF9EFE4)
-                  : canvas,
-              borderRadius: BorderRadius.circular(12),
+              color: next == null && !declined ? criticalSoft : canvas,
+              borderRadius: BorderRadius.circular(corner),
             ),
             child: Row(
               children: [
@@ -467,8 +455,8 @@ class _ProspectPanel extends StatelessWidget {
                   next == null ? Icons.flag_outlined : Icons.flag_rounded,
                   size: 18,
                   color: next == null
-                      ? (declined ? muted : const Color(0xFFAE733B))
-                      : (overdue ? danger : forest),
+                      ? (declined ? muted : critical)
+                      : (overdue ? danger : accent),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -522,8 +510,8 @@ class _ProspectPanel extends StatelessWidget {
                 icon: const Icon(Icons.phone_in_talk_outlined, size: 18),
                 label: const Text('Log contact'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: sage,
-                  foregroundColor: forest,
+                  backgroundColor: accentSoft,
+                  foregroundColor: accent,
                 ),
               ),
               FilledButton.icon(
@@ -574,7 +562,7 @@ class _InfoLine extends StatelessWidget {
       value,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: empty ? muted : (link != null ? forest : ink),
+        color: empty ? muted : (link != null ? accent : ink),
         fontSize: 13,
         fontWeight: link != null ? FontWeight.w600 : null,
       ),
@@ -582,7 +570,7 @@ class _InfoLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(corner),
         onTap: link == null
             ? null
             : () async {
@@ -690,13 +678,13 @@ class _TimelineEntry extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: a.isInteraction ? sage : canvas,
+              color: a.isInteraction ? accentSoft : canvas,
               shape: BoxShape.circle,
             ),
             child: Icon(
               activityIcon(a.kind),
               size: 15,
-              color: a.isInteraction ? forest : muted,
+              color: a.isInteraction ? accent : muted,
             ),
           ),
           const SizedBox(width: 11),

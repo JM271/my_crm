@@ -24,18 +24,14 @@ class BikeStatusTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, bg, fg) = switch (bike.status) {
-      ConsignmentStatus.atDealer => ('At dealer', sage, forest),
+      ConsignmentStatus.atDealer => ('At dealer', informationSoft, information),
       ConsignmentStatus.sold when !bike.paid => (
         'Sold · unpaid',
-        const Color(0xFFF9EFE4),
-        const Color(0xFFAE733B),
+        criticalSoft,
+        critical,
       ),
-      ConsignmentStatus.sold => (
-        'Sold · paid',
-        const Color(0xFFE8F1EB),
-        const Color(0xFF397452),
-      ),
-      ConsignmentStatus.returned => ('Returned', canvas, muted),
+      ConsignmentStatus.sold => ('Sold · paid', positiveSoft, positive),
+      ConsignmentStatus.returned => ('Returned', neutralSoft, neutral),
     };
     return Tag(label: label, background: bg, foreground: fg);
   }
@@ -87,20 +83,6 @@ class BikeRow extends StatelessWidget {
             final narrow = constraints.maxWidth < 480;
             return Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: bike.isAtDealer ? sage : canvas,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.pedal_bike_rounded,
-                    size: 19,
-                    color: bike.isAtDealer ? forest : muted,
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,10 +101,12 @@ class BikeRow extends StatelessWidget {
                       ),
                       if (narrow) ...[
                         const SizedBox(height: 6),
-                        Row(
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             BikeStatusTag(bike: bike),
-                            const SizedBox(width: 10),
                             price,
                           ],
                         ),
@@ -465,7 +449,7 @@ class _PlaceBikesFormState extends State<_PlaceBikesForm> {
                         avatar: const Icon(
                           Icons.add_rounded,
                           size: 18,
-                          color: forest,
+                          color: accent,
                         ),
                         label: Text(
                           '${m.name} · '
@@ -476,7 +460,7 @@ class _PlaceBikesFormState extends State<_PlaceBikesForm> {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
-                        backgroundColor: sage,
+                        backgroundColor: accentSoft,
                         side: BorderSide.none,
                         onPressed: () => _add(m.name, m.price),
                       ),
@@ -577,7 +561,7 @@ class _BikeLineEditor extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 12),
       decoration: BoxDecoration(
         color: canvas,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(corner),
         border: Border.all(color: line),
       ),
       child: Column(
@@ -875,7 +859,7 @@ class _SellDialogState extends State<_SellDialog> {
               onChanged: (v) => setState(() => _paid = v ?? false),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              activeColor: forest,
+              activeColor: accent,
               title: const Text('Dealer has already paid'),
             ),
           ],
@@ -1128,11 +1112,7 @@ class _BikeDetails extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.circle,
-                        size: 7,
-                        color: Color(0xFF9EBD9C),
-                      ),
+                      const Icon(Icons.circle, size: 7, color: fieldBorder),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(

@@ -67,8 +67,8 @@ class DashboardPage extends StatelessWidget {
                           icon: const Icon(Icons.add_task_rounded, size: 19),
                           label: const Text('New task'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: forest,
-                            side: const BorderSide(color: forest),
+                            foregroundColor: accent,
+                            side: const BorderSide(color: accent),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
                               vertical: 14,
@@ -81,8 +81,8 @@ class DashboardPage extends StatelessWidget {
                           icon: const Icon(Icons.bolt_rounded, size: 19),
                           label: const Text('New prospect'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: forest,
-                            side: const BorderSide(color: forest),
+                            foregroundColor: accent,
+                            side: const BorderSide(color: accent),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
                               vertical: 14,
@@ -219,7 +219,7 @@ class _ActivityItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(corner),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -280,7 +280,7 @@ class _TodayTasksCard extends StatelessWidget {
             trailing: IconButton(
               tooltip: 'Add task',
               onPressed: () => showTaskForm(context),
-              icon: const Icon(Icons.add_rounded, color: forest),
+              icon: const Icon(Icons.add_rounded, color: accent),
             ),
           ),
           const SizedBox(height: 6),
@@ -292,7 +292,7 @@ class _TodayTasksCard extends StatelessWidget {
           for (final t in tasks) TaskTile(task: t),
           TextButton(
             onPressed: onOpenTasks,
-            style: TextButton.styleFrom(foregroundColor: forest),
+            style: TextButton.styleFrom(foregroundColor: accent),
             child: const Text('All tasks'),
           ),
         ],
@@ -345,7 +345,7 @@ class _ContactsSection extends StatelessWidget {
               onPressed: onViewAll,
               child: const Text(
                 'View all',
-                style: TextStyle(color: forest, fontWeight: FontWeight.w700),
+                style: TextStyle(color: accent, fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(width: 3),
@@ -353,7 +353,7 @@ class _ContactsSection extends StatelessWidget {
               tooltip: 'Add dealer',
               onPressed: onAddContact,
               style: IconButton.styleFrom(
-                backgroundColor: forest,
+                backgroundColor: accent,
                 foregroundColor: Colors.white,
                 minimumSize: const Size(38, 38),
               ),
@@ -436,7 +436,7 @@ class _FollowUpCard extends StatelessWidget {
             ),
           for (final (dealer, why, prospect) in rows.take(6))
             InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(corner),
               onTap: () => openContact(context, dealer.id),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7),
@@ -471,7 +471,7 @@ class _FollowUpCard extends StatelessWidget {
                         icon: const Icon(
                           Icons.flag_outlined,
                           size: 18,
-                          color: forest,
+                          color: accent,
                         ),
                       )
                     else
@@ -482,7 +482,7 @@ class _FollowUpCard extends StatelessWidget {
                         icon: const Icon(
                           Icons.phone_in_talk_outlined,
                           size: 18,
-                          color: forest,
+                          color: accent,
                         ),
                       ),
                   ],

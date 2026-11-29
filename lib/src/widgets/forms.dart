@@ -733,8 +733,8 @@ class _DealFormState extends State<_DealForm> with _CustomerField {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: sage,
-              borderRadius: BorderRadius.circular(12),
+              color: accentSoft,
+              borderRadius: BorderRadius.circular(corner),
             ),
             child: Row(
               children: [
@@ -742,7 +742,7 @@ class _DealFormState extends State<_DealForm> with _CustomerField {
                   child: Text(
                     'Total',
                     style: TextStyle(
-                      color: forest,
+                      color: accent,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -751,7 +751,7 @@ class _DealFormState extends State<_DealForm> with _CustomerField {
                 Text(
                   formatMoney(_linesTotal),
                   style: const TextStyle(
-                    color: forest,
+                    color: accent,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
@@ -772,10 +772,10 @@ class _DealFormState extends State<_DealForm> with _CustomerField {
                   selected: _stage == s,
                   showCheckmark: false,
                   avatar: Icon(Icons.circle, size: 10, color: stageColor(s)),
-                  selectedColor: sage,
-                  side: BorderSide(color: _stage == s ? forest : line),
+                  selectedColor: accentSoft,
+                  side: BorderSide(color: _stage == s ? accent : line),
                   labelStyle: TextStyle(
-                    color: _stage == s ? forest : ink,
+                    color: _stage == s ? accent : ink,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -919,12 +919,12 @@ class _ProductSearch extends StatelessWidget {
           filled: true,
           fillColor: canvas,
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(corner),
             borderSide: const BorderSide(color: line),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
-            borderSide: const BorderSide(color: forest),
+            borderRadius: BorderRadius.circular(corner),
+            borderSide: const BorderSide(color: accent),
           ),
         ),
         onSelected: onSelected,
@@ -971,7 +971,7 @@ class _LineEditor extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 6, 4, 12),
       decoration: BoxDecoration(
         color: canvas,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(corner),
         border: Border.all(color: line),
       ),
       child: Column(
@@ -1231,7 +1231,7 @@ mixin _CustomerField<T extends StatefulWidget> on State<T> {
             icon: Icon(icon, size: 18),
             label: Text(label),
             style: TextButton.styleFrom(
-              foregroundColor: forest,
+              foregroundColor: accent,
               visualDensity: VisualDensity.compact,
             ),
           ),
@@ -1301,12 +1301,12 @@ class DealerPicker extends StatelessWidget {
           filled: true,
           fillColor: canvas,
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(corner),
             borderSide: const BorderSide(color: line),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
-            borderSide: const BorderSide(color: forest),
+            borderRadius: BorderRadius.circular(corner),
+            borderSide: const BorderSide(color: accent),
           ),
         ),
         onSelected: onSelected,

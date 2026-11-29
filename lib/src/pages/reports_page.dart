@@ -87,11 +87,11 @@ class ReportsPage extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(corner),
             child: LinearProgressIndicator(
               minHeight: 10,
               value: tasksTotal == 0 ? 0 : tasksDone / tasksTotal,
-              color: forest,
+              color: accent,
               backgroundColor: line,
             ),
           ),
@@ -124,7 +124,7 @@ class ReportsPage extends StatelessWidget {
           for (final entry in topCustomers.take(5))
             if (store.contactById(entry.key) case final contact?)
               InkWell(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(corner),
                 onTap: () => openContact(context, contact.id),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -177,7 +177,7 @@ class ReportsPage extends StatelessWidget {
                   ? 0
                   : store.contacts.where((c) => c.type == t).length /
                         contactTotal,
-              color: t == ShopType.unknown ? line : forest,
+              color: t == ShopType.unknown ? line : accent,
             ),
         ],
       ),
@@ -296,7 +296,7 @@ class ReportsPage extends StatelessWidget {
               label: src?.label ?? 'Not recorded',
               valueLabel: '$n · $p ${p == 1 ? 'partner' : 'partners'}',
               fraction: n / maxSource,
-              color: src == null ? line : forest,
+              color: src == null ? line : accent,
             ),
         ],
       ),
@@ -331,7 +331,7 @@ class ReportsPage extends StatelessWidget {
               label: e.key,
               valueLabel: '${e.value}',
               fraction: e.value / maxCity,
-              color: const Color(0xFF5D9274),
+              color: accent,
             ),
         ],
       ),
@@ -359,7 +359,7 @@ class ReportsPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.pedal_bike_rounded, size: 18, color: forest),
+                  const Icon(Icons.pedal_bike_rounded, size: 18, color: accent),
                   const SizedBox(width: 11),
                   Expanded(
                     child: Text(
@@ -515,7 +515,7 @@ class _BarRow extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(corner),
             child: LinearProgressIndicator(
               minHeight: 8,
               value: fraction.clamp(0, 1),

@@ -70,7 +70,7 @@ Future<bool> importContactsFromCsv(BuildContext context) async {
             Container(
               decoration: BoxDecoration(
                 color: canvas,
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(corner),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Column(

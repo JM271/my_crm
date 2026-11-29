@@ -59,19 +59,7 @@ class ProductsPage extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        shape: const Border(bottom: BorderSide(color: line)),
-        title: const Text(
-          'Products',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: ink,
-          ),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Products')),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final pad = constraints.maxWidth < 680 ? 18.0 : 36.0;
@@ -147,7 +135,7 @@ class _ProductRow extends StatelessWidget {
       if (!product.active) 'inactive',
     ].join(' · ');
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(corner),
       onTap: editable
           ? () => showProductForm(context, existing: product)
           : null,
@@ -159,13 +147,13 @@ class _ProductRow extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: product.active ? sage : canvas,
-                borderRadius: BorderRadius.circular(10),
+                color: product.active ? accentSoft : canvas,
+                borderRadius: BorderRadius.circular(corner),
               ),
               child: Icon(
                 Icons.pedal_bike_rounded,
                 size: 19,
-                color: product.active ? forest : muted,
+                color: product.active ? accent : muted,
               ),
             ),
             const SizedBox(width: 12),

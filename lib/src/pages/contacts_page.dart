@@ -165,7 +165,7 @@ class ContactsPage extends StatelessWidget {
                 IconButton(
                   tooltip: 'Import dealers',
                   onPressed: onImport,
-                  icon: const Icon(Icons.upload_file_rounded, color: forest),
+                  icon: const Icon(Icons.upload_file_rounded, color: accent),
                 )
               else
                 OutlinedButton.icon(
@@ -173,14 +173,14 @@ class ContactsPage extends StatelessWidget {
                   icon: const Icon(Icons.upload_file_rounded, size: 18),
                   label: const Text('Import'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: forest,
+                    foregroundColor: accent,
                     side: const BorderSide(color: line),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 14,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(corner),
                     ),
                   ),
                 ),
@@ -222,10 +222,6 @@ class ContactsPage extends StatelessWidget {
           ],
           selected: {view},
           onSelectionChanged: (s) => onViewChanged(s.first),
-          style: SegmentedButton.styleFrom(
-            selectedBackgroundColor: sage,
-            selectedForegroundColor: forest,
-          ),
         ),
         const SizedBox(height: 18),
         if (prospects)
@@ -380,7 +376,7 @@ class _FilterMenu<T> extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
         decoration: BoxDecoration(
           color: canvas,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(corner),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
