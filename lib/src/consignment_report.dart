@@ -116,7 +116,7 @@ Future<Uint8List> buildConsignmentReport({
             '${bikes.length} ${bikes.length == 1 ? 'bike' : 'bikes'} at '
             '${groups.length} ${groups.length == 1 ? 'dealer' : 'dealers'}, '
             '${formatMoney(sum(bikes))} in total. '
-            'Dealer price = retail minus the dealer\'s margin; it is what '
+            'Dealer owes = retail minus the dealer\'s margin; it is what '
             'they pay us when a bike sells.',
           ),
           style: _small(),
@@ -190,7 +190,7 @@ List<pw.Widget> _dealerSection(
         'Status',
         'Retail',
         'Margin',
-        'Dealer price',
+        'Dealer owes',
       ],
       data: [
         for (final b in bikes)
@@ -305,15 +305,6 @@ String _date(DateTime d) =>
 int byPlacedThenFrame(ConsignedBike a, ConsignedBike b) {
   final byDay = dateOnly(a.placedAt).compareTo(dateOnly(b.placedAt));
   return byDay != 0 ? byDay : a.frameNumber.compareTo(b.frameNumber);
-}
-
-/// The margin the dealer gets on [b], from its agreed price and the
-/// model's retail price (rounded to 0.1%). Null when the retail price is not
-/// known, e.g. a model that is not on the consignment price list.
-double? bikeMargin(ConsignedBike b) {
-  final retail = consignmentRetail(b.model);
-  if (retail == null || retail <= 0) return null;
-  return ((1 - b.price / retail) * 1000).round() / 10;
 }
 
 /// Days the bike was (or has been) at the dealer.

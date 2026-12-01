@@ -78,6 +78,9 @@ class CrmStore extends ChangeNotifier {
   /// 'CHF' or 'EUR'.
   String currency = 'CHF';
 
+  /// Whether [_applyDepotMargins] has run on this data.
+  bool _depotMarginsApplied = false;
+
   static const defaultUserName = 'Jonas Mühle';
 
   String get firstName => userName.trim().split(' ').first;
@@ -113,7 +116,9 @@ class CrmStore extends ChangeNotifier {
       }
     } else {
       _applyJson(jsonDecode(raw) as Map<String, Object?>);
-      if (_advanceContactedLeads()) await _persist();
+      moneyCurrency = currency;
+      // Both run, so `|` and not `||`.
+      if (_advanceContactedLeads() | _applyDepotMargins()) await _persist();
     }
     moneyCurrency = currency;
     _remote?.cancel();
@@ -161,12 +166,17 @@ class CrmStore extends ChangeNotifier {
     userName = settings?['userName'] as String? ?? defaultUserName;
     final cur = settings?['currency'] as String?;
     currency = supportedCurrencies.contains(cur) ? cur! : 'CHF';
+    _depotMarginsApplied = settings?['depotMarginsApplied'] as bool? ?? false;
   }
 
   Map<String, Object?> _toJson() => {
     'app': 'molenstraat-crm',
     'version': 2,
-    'settings': {'userName': userName, 'currency': currency},
+    'settings': {
+      'userName': userName,
+      'currency': currency,
+      if (_depotMarginsApplied) 'depotMarginsApplied': true,
+    },
     'contacts': [for (final c in _contacts) c.toJson()],
     'deals': [for (final d in _deals) d.toJson()],
     'tasks': [for (final t in _tasks) t.toJson()],
@@ -196,6 +206,33 @@ class CrmStore extends ChangeNotifier {
       }
     }
     return changed;
+  }
+
+  /// Bikes placed before dealer margins existed were saved at the full
+  /// retail price, so the dealer would owe us everything. Once per data set,
+  /// those still at a dealer or sold and not paid get retail minus the
+  /// dealer's dépôt-vente margin, noted in their history. Prices agreed by
+  /// hand (anything but the retail price) stay. True when anything changed,
+  /// including the flag that it ran.
+  bool _applyDepotMargins() {
+    if (_depotMarginsApplied) return false;
+    _depotMarginsApplied = true;
+    final at = now();
+    for (var i = 0; i < _bikes.length; i++) {
+      final b = _bikes[i];
+      if (!b.isAtDealer && !b.awaitingPayment) continue;
+      final retail = consignmentRetail(b.model);
+      final margin = contactById(b.contactId)?.effectiveDepotMargin ?? 0;
+      if (retail == null || b.price != retail || margin <= 0) continue;
+      final price = partnerPrice(retail, margin);
+      _bikes[i] = _withEvent(
+        b.copyWith(price: price),
+        'Dealer price set to ${formatMoney(price)}: retail '
+        '${formatMoney(retail)} minus their ${formatMargin(margin)} margin',
+        at,
+      );
+    }
+    return true;
   }
 
   void _changed() {
@@ -261,6 +298,7 @@ class CrmStore extends ChangeNotifier {
     // The shared catalog is not part of what a backup restores.
     if (productsReadOnly) _products = keptProducts;
     moneyCurrency = currency;
+    _applyDepotMargins();
     _changed();
   }
 

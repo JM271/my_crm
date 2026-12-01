@@ -37,6 +37,22 @@ class BikeStatusTag extends StatelessWidget {
   }
 }
 
+/// What the dealer owes for [bikes]: "owes CHF 6,456 if sold" for those
+/// still in depot and "CHF 2,152 due now" for those sold and not paid.
+/// Empty when they owe nothing (all paid or returned).
+String owedSummary(Iterable<ConsignedBike> bikes) {
+  var ifSold = 0.0;
+  var due = 0.0;
+  for (final b in bikes) {
+    if (b.isAtDealer) ifSold += b.price;
+    if (b.awaitingPayment) due += b.price;
+  }
+  return [
+    if (ifSold > 0) 'owes ${formatMoney(ifSold)} if sold',
+    if (due > 0) '${formatMoney(due)} due now',
+  ].join(' · ');
+}
+
 /// One consignment bike in a list.
 class BikeRow extends StatelessWidget {
   const BikeRow({super.key, required this.bike, this.showDealer = true});
@@ -62,13 +78,28 @@ class BikeRow extends StatelessWidget {
       if (showDealer && dealer != null) dealer.name,
       since,
     ].join(' · ');
-    final price = Text(
-      formatMoney(bike.price),
-      style: const TextStyle(
-        color: ink,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
+    // What the dealer owes us for this bike: if it sells, or now it has.
+    final (before, after) = switch (bike.status) {
+      ConsignmentStatus.atDealer => ('owes ', ' if sold'),
+      ConsignmentStatus.sold when !bike.paid => ('owes ', ''),
+      ConsignmentStatus.sold => ('paid ', ''),
+      ConsignmentStatus.returned => ('', ''),
+    };
+    final price = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: before),
+          TextSpan(
+            text: formatMoney(bike.price),
+            style: TextStyle(
+              color: bike.status == ConsignmentStatus.returned ? muted : ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          TextSpan(text: after),
+        ],
       ),
+      style: const TextStyle(color: muted, fontSize: 12),
     );
     return InkWell(
       onTap: () => showBikeDetails(context, bike.id),
@@ -753,7 +784,7 @@ class _EditBikeFormState extends State<_EditBikeForm> {
                 const SizedBox(height: formGap),
                 AppFormField(
                   controller: _price,
-                  label: 'Price per bike ($currencyLabel)',
+                  label: 'Dealer owes on sale ($currencyLabel)',
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -1082,7 +1113,20 @@ class _BikeDetails extends StatelessWidget {
                 ].join(' · '),
               ),
               line('Placed', formatDay(bike.placedAt, now)),
-              line('Price', formatMoney(bike.price)),
+              if (consignmentRetail(bike.model) case final retail?) ...[
+                line('Retail', formatMoney(retail)),
+                line(
+                  'Dealer margin',
+                  '${formatMargin(bikeMargin(bike)!)} · '
+                      '${formatMoney(retail - bike.price)}',
+                ),
+              ],
+              line(switch (bike.status) {
+                ConsignmentStatus.atDealer => 'Owes if sold',
+                ConsignmentStatus.sold when !bike.paid => 'Dealer owes',
+                ConsignmentStatus.sold => 'Dealer paid',
+                ConsignmentStatus.returned => 'Dealer price',
+              }, formatMoney(bike.price)),
               if (bike.soldAt != null)
                 line('Sold', formatDay(bike.soldAt!, now)),
               if (bike.salePrice != null)

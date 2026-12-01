@@ -9,7 +9,6 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../brand.dart';
 import '../consignment_report.dart';
 import '../crm_store.dart';
-import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -304,8 +303,9 @@ class _ConsignmentPageState extends State<ConsignmentPage> {
   }
 }
 
-/// Heading above a dealer's bikes: shop, city, how many bikes and what
-/// they are worth (what the dealer pays). Tapping it opens the shop.
+/// Heading above a dealer's bikes: shop, city, how many bikes and what the
+/// dealer owes for them if they sell (or now, for sold ones). Tapping it
+/// opens the shop.
 class _DealerHeader extends StatelessWidget {
   const _DealerHeader({required this.dealerId, required this.bikes});
 
@@ -315,7 +315,7 @@ class _DealerHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dealer = CrmScope.of(context).contactById(dealerId);
-    final total = bikes.fold<double>(0, (sum, b) => sum + b.price);
+    final owed = owedSummary(bikes);
     return Material(
       color: canvas,
       child: InkWell(
@@ -325,41 +325,52 @@ class _DealerHeader extends StatelessWidget {
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: line)),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: dealer?.name ?? 'Unknown dealer',
-                        style: const TextStyle(
-                          color: ink,
-                          fontWeight: FontWeight.w700,
-                        ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final name = Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: dealer?.name ?? 'Unknown dealer',
+                      style: const TextStyle(
+                        color: ink,
+                        fontWeight: FontWeight.w700,
                       ),
-                      if (dealer != null && dealer.city.isNotEmpty)
-                        TextSpan(
-                          text: '  ${dealer.city}',
-                          style: const TextStyle(color: muted),
-                        ),
-                    ],
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13),
+                    ),
+                    if (dealer != null && dealer.city.isNotEmpty)
+                      TextSpan(
+                        text: '  ${dealer.city}',
+                        style: const TextStyle(color: muted),
+                      ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Text(
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13),
+              );
+              final summary = Text(
                 '${bikes.length} ${bikes.length == 1 ? 'bike' : 'bikes'}'
-                ' · ${formatMoney(total)}',
+                '${owed.isEmpty ? '' : ' · $owed'}',
                 style: const TextStyle(
                   color: muted,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
-              ),
-            ],
+              );
+              // On phones the summary goes under the dealer's name.
+              if (constraints.maxWidth < 560) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [name, const SizedBox(height: 2), summary],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: name),
+                  const SizedBox(width: 12),
+                  summary,
+                ],
+              );
+            },
           ),
         ),
       ),

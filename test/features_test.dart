@@ -508,9 +508,9 @@ void main() {
       await tester.pumpAndSettle();
 
       double top(String text) => tester.getTopLeft(find.text(text)).dy;
-      final alpen = top('1 bike · CHF 1,800');
-      final lago = top('2 bikes · CHF 4,000');
-      final rhein = top('2 bikes · CHF 5,000');
+      final alpen = top('1 bike · owes CHF 1,800 if sold');
+      final lago = top('2 bikes · owes CHF 4,000 if sold');
+      final rhein = top('2 bikes · owes CHF 5,000 if sold');
       expect(alpen, lessThan(lago));
       expect(lago, lessThan(rhein));
       // Each dealer's bikes sit right under its heading.

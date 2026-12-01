@@ -659,6 +659,15 @@ double? consignmentRetail(String model) {
   return null;
 }
 
+/// The margin the dealer gets on [b], from its agreed price and the
+/// model's retail price (rounded to 0.1%). Null when the retail price is not
+/// known, e.g. a model that is not on the consignment price list.
+double? bikeMargin(ConsignedBike b) {
+  final retail = consignmentRetail(b.model);
+  if (retail == null || retail <= 0) return null;
+  return ((1 - b.price / retail) * 1000).round() / 10;
+}
+
 /// One bike to place: see `CrmStore.placeBikeBatch`.
 typedef NewBike = ({
   String frameNumber,

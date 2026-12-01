@@ -220,8 +220,7 @@ class ContactDetailPage extends StatelessWidget {
               subtitle: held.isEmpty
                   ? 'No bikes in depot here'
                   : '${held.length} ${held.length == 1 ? 'bike' : 'bikes'} '
-                        'in depot · '
-                        '${formatMoney(held.fold<double>(0, (s, b) => s + b.price))}',
+                        'in depot · ${owedSummary(held)}',
               trailing: IconButton(
                 tooltip: 'Place bikes',
                 onPressed: () => showBikeForm(context, contactId: contact.id),
