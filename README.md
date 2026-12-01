@@ -1,7 +1,7 @@
 # Molenstraat CRM
 
 A small Flutter CRM for Molenstraat to manage its e-bike and trottinette dealers and private customers.
-Runs on Android and on the web at **https://crm-molenstraat.web.app**.
+Runs on Android, on iPhone (through TestFlight) and on the web at **https://crm-molenstraat.web.app**.
 
 ## Features
 
@@ -58,7 +58,7 @@ Runs on Android and on the web at **https://crm-molenstraat.web.app**.
 - **Settings:** your name and currency (CHF or EUR).
 - **Export & backup:** export dealers as CSV (re-importable with their stage, how they were found and why they said no; opens in Excel), save a full JSON backup and restore it.
 
-The CRM is an **Android app** (tested on a Pixel 8a) and a **web app** at https://crm-molenstraat.web.app.
+The CRM is an **Android app** (tested on a Pixel 8a), an **iPhone app** (TestFlight, below) and a **web app** at https://crm-molenstraat.web.app.
 Both sign in to the same online database. The macOS build is for development only and keeps demo
 data locally on the Mac (`shared_preferences`), with no access to the online database.
 
@@ -96,6 +96,28 @@ Inventory site (`inventory-molenstraat.web.app`) or the shared Firestore rules.
   cached on the phone never ends up in device or Google backups.
 - **Dev aid:** `--dart-define=START_PAGE=2` opens a specific page (0–5) on launch.
 
+## iPhone (TestFlight)
+
+The iPhone app is **Molenstraat CRM** in App Store Connect (bundle ID `ch.molenstraat.crm`, team `3SDUN5C699`, iPhone only)
+and is handed out through **TestFlight** to internal testers, as Molenstraat Inventory is: people invited in App
+Store Connect → Users and Access and added under TestFlight → Internal Testing. They install the TestFlight app and
+then Molenstraat CRM; internal builds need no Apple review but expire after 90 days. It signs in to the same online
+database as the Android and web app, with the Firebase app "Molenstraat CRM iOS".
+
+To upload a new build, raise the build number in `pubspec.yaml` (`version: 1.0.0+2`, `+3`, …; App Store Connect
+refuses a number it already has) and run:
+
+```sh
+tool/ios_testflight.sh              # build, sign, upload
+tool/ios_testflight.sh --no-upload  # only build the signed .ipa in build/ios_release/ipa
+```
+
+The build appears under TestFlight after Apple's processing (10–30 minutes). The script needs Xcode with the iOS
+platform (Xcode → Settings → Components) and Xcode signed in to the Apple account of the team. It works like the one
+in the Inventory repository: the archive is built unsigned and signed for distribution on export, because the team has
+no registered devices; the script explains the details. The app declares that it uses no non-exempt encryption
+(`ITSAppUsesNonExemptEncryption`), so App Store Connect doesn't ask about export compliance for each build.
+
 ## Online database
 
 The CRM shares the Firebase project **inventory-molenstraat** with the Inventory and Offers
@@ -115,7 +137,7 @@ apps: the same accounts, and the same approval.
 - **First data:** on the phone, use avatar menu → Restore a backup and pick
   `imports/molenstraat-crm-hubspot-2026-11-23.json` (copy it to the phone first).
 - **Firebase apps:** "Molenstraat CRM Android", "Molenstraat CRM Web" (hosting site `crm-molenstraat`)
-  and an unused "Molenstraat CRM iOS" in project inventory-molenstraat.
+  and "Molenstraat CRM iOS" in project inventory-molenstraat.
 
 ## Structure
 
