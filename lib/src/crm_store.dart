@@ -284,7 +284,7 @@ class CrmStore extends ChangeNotifier {
       throw const FormatException('This file is not a backup (invalid JSON).');
     }
     if (json is! Map || json['app'] != 'molenstraat-crm') {
-      throw const FormatException('This file is not a Molenstraat CRM backup.');
+      throw const FormatException('This file is not a MS CRM backup.');
     }
     // Parse fully before replacing anything, so a broken file changes nothing.
     final previous = _toJson();

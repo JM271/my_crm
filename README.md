@@ -1,4 +1,4 @@
-# Molenstraat CRM
+# MS CRM
 
 A small Flutter CRM for Molenstraat to manage its e-bike and trottinette dealers and private customers.
 Runs on Android, on iPhone (through TestFlight) and on the web at **https://crm-molenstraat.web.app**.

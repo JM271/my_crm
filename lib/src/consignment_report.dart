@@ -26,8 +26,8 @@ Future<Uint8List> buildConsignmentReport({
   final now = store.now();
   final doc = pw.Document(
     title: 'Consignment report',
-    author: 'Molenstraat CRM',
-    creator: 'Molenstraat CRM',
+    author: 'MS CRM',
+    creator: 'MS CRM',
   );
 
   // One group per dealer, dealers A–Z, oldest bike first within each.
@@ -82,7 +82,7 @@ Future<Uint8List> buildConsignmentReport({
       ),
       footer: (context) => pw.Row(
         children: [
-          pw.Text(_t('Molenstraat CRM'), style: _small()),
+          pw.Text(_t('MS CRM'), style: _small()),
           pw.Spacer(),
           pw.Text(
             'Page ${context.pageNumber} of ${context.pagesCount}',

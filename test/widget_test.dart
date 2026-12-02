@@ -29,7 +29,7 @@ Future<CrmStore> pumpApp(
 }
 
 void main() {
-  testWidgets('shows the Molenstraat CRM dashboard with live numbers', (
+  testWidgets('shows the MS CRM dashboard with live numbers', (
     tester,
   ) async {
     await pumpApp(tester);

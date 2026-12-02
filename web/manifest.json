@@ -1,11 +1,11 @@
 {
-    "name": "Molenstraat CRM",
-    "short_name": "CRM",
+    "name": "MS CRM",
+    "short_name": "MS CRM",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F6F8F5",
     "theme_color": "#214E3D",
-    "description": "Molenstraat CRM: dealers, deals, consignment and tasks.",
+    "description": "MS CRM: dealers, deals, consignment and tasks.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

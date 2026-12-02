@@ -38,7 +38,7 @@ class MolenstraatApp extends StatelessWidget {
     return CrmScope(
       store: store,
       child: MaterialApp(
-        title: 'Molenstraat CRM',
+        title: 'MS CRM',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         home: CrmShell(onFirstOpen: onFirstOpen),

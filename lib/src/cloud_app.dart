@@ -44,7 +44,7 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Molenstraat CRM',
+    title: 'MS CRM',
     debugShowCheckedModeBanner: false,
     theme: buildTheme(),
     home: Scaffold(body: child),

@@ -1,4 +1,4 @@
-// Firebase configuration for the Molenstraat CRM.
+// Firebase configuration for the MS CRM.
 //
 // The CRM shares the Firebase project "inventory-molenstraat" with the
 // Inventory and Offers apps (same accounts, same approval). It connects from
