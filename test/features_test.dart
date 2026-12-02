@@ -214,7 +214,18 @@ void main() {
     test('the consignment models and their prices', () {
       expect(
         {for (final m in consignmentModels) m.name: m.price},
-        {'Mooi': 2690, 'Brommer': 2490, 'Dapper Pro': 2490, 'Storm': 2690},
+        {
+          'Mooi': 2690,
+          'Brommer': 2490,
+          'Dapper Pro': 2490,
+          'Storm': 2690,
+          'Mini MS': 1850,
+          'Dapper': 2190,
+          'Dapper Pro Family J': 2590,
+          'Dapper Pro Family M': 2590,
+          'Dapper Pro Family L': 2750,
+          'Stoer CargoX': 7990,
+        },
       );
     });
 
@@ -320,9 +331,9 @@ void main() {
         await tester.tap(find.byKey(Key('add-${m.name}')));
         await tester.pumpAndSettle();
       }
-      expect(find.text('Place 4 bikes'), findsOneWidget);
-      // Retail 10,360 minus the standard 20% dépôt-vente margin.
-      expect(find.text('CHF 8,288'), findsOneWidget);
+      expect(find.text('Place 10 bikes'), findsOneWidget);
+      // Retail 30,320 minus the standard 20% dépôt-vente margin.
+      expect(find.text('CHF 24,256'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

@@ -640,14 +640,19 @@ class BikeEvent {
   );
 }
 
-/// A bike placed at a dealer on consignment (dépôt-vente), tracked by its
-/// frame number.
-/// The bike models placed at dealers on consignment, with the price per bike.
+/// The bike models placed at dealers on consignment, with the retail price
+/// per bike (CHF incl. VAT, as on molenstraat-fatbikes.ch).
 const consignmentModels = [
   (name: 'Mooi', price: 2690.0),
   (name: 'Brommer', price: 2490.0),
   (name: 'Dapper Pro', price: 2490.0),
   (name: 'Storm', price: 2690.0),
+  (name: 'Mini MS', price: 1850.0),
+  (name: 'Dapper', price: 2190.0),
+  (name: 'Dapper Pro Family J', price: 2590.0),
+  (name: 'Dapper Pro Family M', price: 2590.0),
+  (name: 'Dapper Pro Family L', price: 2750.0),
+  (name: 'Stoer CargoX', price: 7990.0),
 ];
 
 /// Retail price of the consignment model called [model] (null when it is
@@ -676,6 +681,8 @@ typedef NewBike = ({
   double price,
 });
 
+/// A bike placed at a dealer on consignment (dépôt-vente), tracked by its
+/// frame number.
 class ConsignedBike {
   const ConsignedBike({
     required this.id,

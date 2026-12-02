@@ -181,7 +181,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextFormField, '2,152'), findsOneWidget);
 
-      // ...then the dealer with 25%: the price follows.
+      // ...then the dealer with 25%: the price follows. The model chips make
+      // the form scroll, so tap the field first: focusing it scrolls it into
+      // view, and a scroll would close the suggestions opened by typing.
+      await tester.ensureVisible(dropdownField('Dealer'));
+      await tester.pumpAndSettle();
+      await tester.tap(dropdownField('Dealer'));
+      await tester.pumpAndSettle();
       await tester.enterText(dropdownField('Dealer'), 'Lago');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lago Scooters Lugano · Lugano').last);
