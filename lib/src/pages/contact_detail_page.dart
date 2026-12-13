@@ -75,6 +75,7 @@ class ContactDetailPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
+          // Dépôt-vente can be selected together with Partner or Customer.
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -82,10 +83,10 @@ class ContactDetailPage extends StatelessWidget {
               for (final s in ContactStatus.optionsFor(contact.kind))
                 ChoiceChip(
                   label: Text(s.labelFor(contact.kind)),
-                  selected: contact.status == s,
+                  selected: contact.hasStatus(s),
                   selectedColor: statusColors(s).$1,
                   labelStyle: TextStyle(
-                    color: contact.status == s ? statusColors(s).$2 : muted,
+                    color: contact.hasStatus(s) ? statusColors(s).$2 : muted,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
@@ -93,7 +94,7 @@ class ContactDetailPage extends StatelessWidget {
                   showCheckmark: false,
                   onSelected: (_) => s == ContactStatus.notInterested
                       ? showNotInterestedDialog(context, contact.id)
-                      : store.updateContact(contact.copyWith(status: s)),
+                      : store.toggleStatus(contact.id, s),
                 ),
             ],
           ),

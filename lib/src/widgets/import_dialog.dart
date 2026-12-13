@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../contact_import.dart';
 import '../crm_store.dart';
+import '../models.dart';
 import '../theme.dart';
 import 'common.dart';
 
@@ -87,7 +88,12 @@ Future<bool> importContactsFromCsv(BuildContext context) async {
                               style: const TextStyle(color: ink, fontSize: 12),
                             ),
                           ),
-                          StatusTag(status: d.status),
+                          StatusTags(
+                            statuses: [
+                              d.status,
+                              if (d.alsoDepot) ContactStatus.depotVente,
+                            ],
+                          ),
                         ],
                       ),
                     ),

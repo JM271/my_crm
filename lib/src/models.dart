@@ -1,6 +1,11 @@
 import 'format.dart';
 
 enum ContactStatus {
+  /// A shop kept on file that we are not approaching (not a prospect). New
+  /// and imported dealers start here; it joins the prospects board once
+  /// set to [lead].
+  onFile('Not a prospect'),
+
   /// A shop not talked to yet ("Lead" for a private customer). Stored as
   /// `lead` so older records keep working.
   lead('To approach'),
@@ -30,9 +35,18 @@ enum ContactStatus {
   /// A shop still being won over (or that said no).
   bool get isProspect => prospectStages.contains(this) || this == notInterested;
 
+  /// Not selling our bikes yet: a prospect or a shop only on file. An offer,
+  /// a won deal or placed bikes move such a shop on.
+  bool get canBeWon => !isPartnerLike;
+
   /// A shop that sells (or sold) our bikes.
   bool get isPartnerLike =>
       this == klant || this == partner || this == depotVente;
+
+  /// Statuses a shop can have together with dépôt-vente
+  /// ([Contact.alsoDepot]): it buys from us and also takes bikes on
+  /// consignment.
+  bool get combinesWithDepot => this == klant || this == partner;
 
   /// Statuses a private customer can have (partners and dépôt-vente
   /// dealers are always shops).
@@ -148,6 +162,7 @@ class Contact {
     this.stockMargin,
     this.source,
     this.notInterestedReason,
+    this.alsoDepot = false,
   });
 
   /// Margin a partner keeps on a dépôt-vente bike when no rate is set.
@@ -184,7 +199,24 @@ class Contact {
   /// Why the shop said no (only while [ContactStatus.notInterested]).
   final NotInterestedReason? notInterestedReason;
 
+  /// A partner or customer that also sells our bikes on dépôt-vente (only
+  /// with a status that [ContactStatus.combinesWithDepot]).
+  final bool alsoDepot;
+
   bool get isPrivate => kind == ContactKind.person;
+
+  /// Takes our bikes on dépôt-vente: only that, or next to buying from us.
+  bool get sellsOnDepot => status == ContactStatus.depotVente || alsoDepot;
+
+  /// Whether the shop has [s]: its status, or dépôt-vente next to it.
+  bool hasStatus(ContactStatus s) =>
+      status == s || (s == ContactStatus.depotVente && alsoDepot);
+
+  /// Its statuses, e.g. Partner and Dépôt-vente.
+  List<ContactStatus> get statuses => [
+    status,
+    if (alsoDepot) ContactStatus.depotVente,
+  ];
 
   /// Dépôt-vente margin in effect (0 for private customers).
   double get effectiveDepotMargin =>
@@ -248,6 +280,7 @@ class Contact {
     double? Function()? stockMargin,
     LeadSource? Function()? source,
     NotInterestedReason? Function()? notInterestedReason,
+    bool? alsoDepot,
   }) => Contact(
     id: id,
     kind: kind,
@@ -269,6 +302,7 @@ class Contact {
     notInterestedReason: notInterestedReason == null
         ? this.notInterestedReason
         : notInterestedReason(),
+    alsoDepot: alsoDepot ?? this.alsoDepot,
   );
 
   Map<String, Object?> toJson() => {
@@ -291,6 +325,7 @@ class Contact {
     'stockMargin': ?stockMargin,
     'source': ?source?.name,
     'notInterestedReason': ?notInterestedReason?.name,
+    if (alsoDepot) 'alsoDepot': true,
   };
 
   factory Contact.fromJson(Map<String, Object?> json) => Contact(
@@ -320,6 +355,7 @@ class Contact {
       NotInterestedReason.values,
       json['notInterestedReason'],
     ),
+    alsoDepot: json['alsoDepot'] as bool? ?? false,
   );
 }
 

@@ -15,10 +15,11 @@ class ContactDraft {
     this.phone = '',
     this.website = '',
     this.notes = '',
-    this.status = ContactStatus.lead,
+    this.status = ContactStatus.onFile,
     this.source,
     this.notInterestedReason,
     this.createdAt,
+    this.alsoDepot = false,
   });
 
   /// Shop name.
@@ -40,6 +41,9 @@ class ContactDraft {
   /// Why the shop said no (only with [ContactStatus.notInterested]).
   final NotInterestedReason? notInterestedReason;
   final DateTime? createdAt;
+
+  /// A partner or customer that also sells on dépôt-vente.
+  final bool alsoDepot;
 }
 
 /// Parses CSV text (RFC 4180: quoted fields, escaped quotes, newlines inside
@@ -129,7 +133,8 @@ const _columns = {
 /// Maps HubSpot lifecycle stages (labels or internal values) to our statuses.
 ContactStatus statusFromLifecycle(String value) {
   final v = _normalize(value);
-  if (v.isEmpty) return ContactStatus.lead;
+  // No stage: a shop on file, not a prospect.
+  if (v.isEmpty || v == 'notaprospect') return ContactStatus.onFile;
   // Our own prospect stages, as the CSV export writes them.
   if (v == 'approached') return ContactStatus.approached;
   if (v == 'interested') return ContactStatus.interested;
@@ -228,7 +233,14 @@ List<ContactDraft> contactsFromCsv(List<int> bytes) {
     if (name.isEmpty) continue;
     final site = cell(row, website);
     final givenType = _typeFrom(cell(row, type));
-    final status = statusFromLifecycle(cell(row, stage));
+    // "Partner + Dépôt-vente": a partner that also sells on dépôt-vente.
+    final stages = cell(row, stage).split('+');
+    final status = statusFromLifecycle(stages.first);
+    final alsoDepot =
+        status.combinesWithDepot &&
+        stages
+            .skip(1)
+            .any((s) => statusFromLifecycle(s) == ContactStatus.depotVente);
     drafts.add(
       ContactDraft(
         name: name,
@@ -253,6 +265,7 @@ List<ContactDraft> contactsFromCsv(List<int> bytes) {
               )
             : null,
         createdAt: DateTime.tryParse(cell(row, created)),
+        alsoDepot: alsoDepot,
       ),
     );
   }

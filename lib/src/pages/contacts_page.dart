@@ -71,7 +71,8 @@ class ContactFilter {
   }) {
     final result = contacts.where((c) {
       final matchesQuery = this.matchesQuery(c);
-      final matchesStatus = status == null || c.status == status;
+      // A partner that also sells on dépôt-vente shows under both.
+      final matchesStatus = status == null || c.hasStatus(status!);
       final matchesType =
           type == null ||
           c.isPrivate || // private customers have no shop type

@@ -184,7 +184,10 @@ class ReportsPage extends StatelessWidget {
     );
 
     // Prospects: how far shops get, why they say no, where they come from.
-    final shops = store.contacts;
+    // Shops that are not prospects were never approached: left out.
+    final shops = store.contacts
+        .where((c) => c.status != ContactStatus.onFile)
+        .toList();
     final approached = shops.where((c) => c.status != ContactStatus.lead);
     final interested = shops.where(
       (c) => c.status == ContactStatus.interested || c.status.isPartnerLike,

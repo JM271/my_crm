@@ -188,6 +188,7 @@ class Tag extends StatelessWidget {
 }
 
 (Color, Color) statusColors(ContactStatus status) => switch (status) {
+  ContactStatus.onFile => (canvas, muted),
   ContactStatus.lead => (neutralSoft, neutral),
   ContactStatus.approached => (informationSoft, information),
   ContactStatus.interested => (criticalSoft, critical),
@@ -211,6 +212,31 @@ class StatusTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = statusColors(status);
     return Tag(label: status.labelFor(kind), background: bg, foreground: fg);
+  }
+}
+
+/// One tag per status, e.g. Partner and Dépôt-vente side by side.
+class StatusTags extends StatelessWidget {
+  const StatusTags({
+    super.key,
+    required this.statuses,
+    this.kind = ContactKind.dealer,
+  });
+
+  final List<ContactStatus> statuses;
+  final ContactKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < statuses.length; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          StatusTag(status: statuses[i], kind: kind),
+        ],
+      ],
+    );
   }
 }
 

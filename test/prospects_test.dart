@@ -88,10 +88,115 @@ void main() {
       ContactStatus status(String id) => store.contactById(id)!.status;
       expect(status('c-called'), ContactStatus.approached);
       expect(status('c-noted'), ContactStatus.lead);
-      expect(status('c-new'), ContactStatus.lead);
+      // Never worked on: not a prospect (see the test below).
+      expect(status('c-new'), ContactStatus.onFile);
       expect(status('p-anna'), ContactStatus.lead);
       // Saved straight away.
       expect(await storage.load(), contains('"approached"'));
+    });
+
+    test('untouched shops to approach load as not a prospect, once', () async {
+      final storage = MemoryStorage();
+      Map<String, Object?> shop(String id, [String status = 'lead']) => {
+        'id': id,
+        'name': id,
+        'status': status,
+        'createdAt': '2026-01-01T00:00:00.000',
+      };
+      await storage.save(
+        jsonEncode({
+          'contacts': [
+            shop('c-untouched'),
+            shop('c-noted'),
+            shop('c-task'),
+            shop('c-done-task'),
+            shop('c-deal'),
+            shop('c-partner', 'partner'),
+            {...shop('p-anna'), 'kind': 'person'},
+          ],
+          'activities': [
+            {
+              'id': 'a1',
+              'contactId': 'c-noted',
+              'kind': 'note',
+              'message': 'Nice shop window',
+              'at': '2026-02-01T00:00:00.000',
+            },
+            {
+              'id': 'a2',
+              'contactId': 'c-untouched',
+              'kind': 'system',
+              'message': 'was added as a dealer',
+              'at': '2026-01-01T00:00:00.000',
+            },
+          ],
+          'tasks': [
+            for (final (id, contact, done) in [
+              ('t1', 'c-task', false),
+              ('t2', 'c-done-task', true),
+            ])
+              {
+                'id': id,
+                'title': 'Call',
+                'due': '2026-12-01T00:00:00.000',
+                'contactId': contact,
+                'done': done,
+              },
+          ],
+          'deals': [
+            {
+              'id': 'd1',
+              'title': 'Fatbikes',
+              'contactId': 'c-deal',
+              'value': 1000,
+              'stage': 'nieuw',
+              'createdAt': '2026-01-01T00:00:00.000',
+            },
+          ],
+        }),
+      );
+
+      final store = await loadStore(storage);
+      ContactStatus status(String id) => store.contactById(id)!.status;
+      expect(status('c-untouched'), ContactStatus.onFile);
+      expect(status('c-done-task'), ContactStatus.onFile);
+      expect(status('c-noted'), ContactStatus.lead);
+      expect(status('c-task'), ContactStatus.lead);
+      expect(status('c-deal'), ContactStatus.lead);
+      expect(status('c-partner'), ContactStatus.partner);
+      expect(status('p-anna'), ContactStatus.lead);
+      expect(
+        store.prospects.map((c) => c.id),
+        unorderedEquals(['c-noted', 'c-task', 'c-deal']),
+      );
+
+      // Only once: a shop put back on the board stays there.
+      store.setStatus('c-untouched', ContactStatus.lead);
+      final again = await loadStore(storage);
+      expect(again.contactById('c-untouched')!.status, ContactStatus.lead);
+    });
+
+    test('a new dealer from the form is not a prospect', () async {
+      final store = await loadStore();
+      final c = store.addContact(
+        name: 'Velo Liste',
+        status: ContactStatus.onFile,
+      );
+      expect(store.prospects, isNot(contains(c)));
+      expect(store.activities.first.message, 'was added as a dealer');
+
+      // Taking bikes or an offer still moves it on.
+      store.makeOffer(c.id, depot: true, margin: 25);
+      expect(store.contactById(c.id)!.status, ContactStatus.interested);
+    });
+
+    test('a shop can be taken off the prospects board', () async {
+      final store = await loadStore();
+      final shop = store.addContact(name: 'Velo Neu');
+      expect(store.prospects, contains(shop));
+      store.setStatus(shop.id, ContactStatus.onFile);
+      expect(store.prospects.map((c) => c.id), isNot(contains(shop.id)));
+      expect(store.activities.first.message, 'is no longer a prospect');
     });
 
     test('a "no" keeps its reason and can set a reminder', () async {

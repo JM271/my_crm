@@ -81,6 +81,9 @@ class CrmStore extends ChangeNotifier {
   /// Whether [_applyDepotMargins] has run on this data.
   bool _depotMarginsApplied = false;
 
+  /// Whether [_unlistUntouchedLeads] has run on this data.
+  bool _prospectsSorted = false;
+
   static const defaultUserName = 'Jonas Mühle';
 
   String get firstName => userName.trim().split(' ').first;
@@ -117,8 +120,13 @@ class CrmStore extends ChangeNotifier {
     } else {
       _applyJson(jsonDecode(raw) as Map<String, Object?>);
       moneyCurrency = currency;
-      // Both run, so `|` and not `||`.
-      if (_advanceContactedLeads() | _applyDepotMargins()) await _persist();
+      // All run, so `|` and not `||`.
+      if (_advanceContactedLeads() |
+          _unlistUntouchedLeads() |
+          _markDepotPartners() |
+          _applyDepotMargins()) {
+        await _persist();
+      }
     }
     moneyCurrency = currency;
     _remote?.cancel();
@@ -167,6 +175,9 @@ class CrmStore extends ChangeNotifier {
     final cur = settings?['currency'] as String?;
     currency = supportedCurrencies.contains(cur) ? cur! : 'CHF';
     _depotMarginsApplied = settings?['depotMarginsApplied'] as bool? ?? false;
+    // Kept once set: a device on an older version saves without the flag.
+    _prospectsSorted =
+        (settings?['prospectsSorted'] as bool? ?? false) || _prospectsSorted;
   }
 
   Map<String, Object?> _toJson() => {
@@ -176,6 +187,7 @@ class CrmStore extends ChangeNotifier {
       'userName': userName,
       'currency': currency,
       if (_depotMarginsApplied) 'depotMarginsApplied': true,
+      if (_prospectsSorted) 'prospectsSorted': true,
     },
     'contacts': [for (final c in _contacts) c.toJson()],
     'deals': [for (final d in _deals) d.toJson()],
@@ -202,6 +214,54 @@ class CrmStore extends ChangeNotifier {
           c.status == ContactStatus.lead &&
           contacted.contains(c.id)) {
         _contacts[i] = c.copyWith(status: ContactStatus.approached);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /// Before "Not a prospect" existed every new or imported dealer started
+  /// "to approach", so all of them were on the prospects board. Once per
+  /// data set, shops still to approach that nobody has worked on (no logged
+  /// call, visit, email or note, no open task, no deal, no bikes) are moved
+  /// off it. True when anything changed, including the flag that it ran.
+  bool _unlistUntouchedLeads() {
+    if (_prospectsSorted) return false;
+    _prospectsSorted = true;
+    final worked = {
+      for (final a in _activities)
+        if (a.isInteraction) a.contactId,
+      for (final t in _tasks)
+        if (!t.done) t.contactId,
+      for (final d in _deals) d.contactId,
+      for (final b in _bikes) b.contactId,
+    };
+    for (var i = 0; i < _contacts.length; i++) {
+      final c = _contacts[i];
+      if (!c.isPrivate &&
+          c.status == ContactStatus.lead &&
+          !worked.contains(c.id)) {
+        _contacts[i] = c.copyWith(status: ContactStatus.onFile);
+      }
+    }
+    return true;
+  }
+
+  /// Partners and customers holding consignment bikes (at the shop, or sold
+  /// and not paid yet) sell on dépôt-vente too. True when any changed.
+  bool _markDepotPartners() {
+    final holding = {
+      for (final b in _bikes)
+        if (b.isAtDealer || b.awaitingPayment) b.contactId,
+    };
+    var changed = false;
+    for (var i = 0; i < _contacts.length; i++) {
+      final c = _contacts[i];
+      if (!c.isPrivate &&
+          !c.alsoDepot &&
+          c.status.combinesWithDepot &&
+          holding.contains(c.id)) {
+        _contacts[i] = c.copyWith(alsoDepot: true);
         changed = true;
       }
     }
@@ -299,6 +359,7 @@ class CrmStore extends ChangeNotifier {
     if (productsReadOnly) _products = keptProducts;
     moneyCurrency = currency;
     _applyDepotMargins();
+    _markDepotPartners();
     _changed();
   }
 
@@ -335,7 +396,8 @@ class CrmStore extends ChangeNotifier {
           c.phone,
           c.email,
           c.website,
-          c.status.label,
+          // "Partner + Dépôt-vente" for a shop with both.
+          c.statuses.map((s) => s.label).join(' + '),
           c.source?.label ?? '',
           c.notInterestedReason?.label ?? '',
           lastContactAt(c.id)?.toIso8601String() ?? '',
@@ -373,6 +435,7 @@ class CrmStore extends ChangeNotifier {
     double? stockMargin,
     LeadSource? source,
     NotInterestedReason? notInterestedReason,
+    bool alsoDepot = false,
   }) {
     final contact = Contact(
       id: _newId(),
@@ -395,6 +458,8 @@ class CrmStore extends ChangeNotifier {
       notInterestedReason: status == ContactStatus.notInterested
           ? notInterestedReason
           : null,
+      alsoDepot:
+          alsoDepot && kind == ContactKind.dealer && status.combinesWithDepot,
     );
     _contacts.insert(0, contact);
     _log(
@@ -462,6 +527,7 @@ class CrmStore extends ChangeNotifier {
     status: d.status,
     source: d.source,
     notInterestedReason: d.notInterestedReason,
+    alsoDepot: d.alsoDepot && d.status.combinesWithDepot,
     createdAt: d.createdAt?.toLocal() ?? now(),
   );
 
@@ -525,16 +591,56 @@ class CrmStore extends ChangeNotifier {
         contact.notInterestedReason != null) {
       contact = contact.copyWith(notInterestedReason: () => null);
     }
+    // Dépôt-vente goes with Partner or Customer only, and only for shops.
+    if (contact.alsoDepot &&
+        (contact.isPrivate || !contact.status.combinesWithDepot)) {
+      contact = contact.copyWith(alsoDepot: false);
+    }
     _contacts[index] = contact;
     if (old.status != contact.status ||
         old.notInterestedReason != contact.notInterestedReason) {
       _log(contact.id, _statusMessage(contact));
+    } else if (old.alsoDepot != contact.alsoDepot) {
+      _log(
+        contact.id,
+        contact.alsoDepot
+            ? 'now also sells on dépôt-vente'
+            : 'no longer sells on dépôt-vente',
+      );
     }
     _changed();
   }
 
+  /// A tap on status [s] among a shop's status chips. Dépôt-vente can go
+  /// with Partner or Customer: tapping it there adds or removes it, and
+  /// tapping Partner or Customer on a dépôt-vente dealer adds that. Any
+  /// other status replaces what the shop had.
+  void toggleStatus(String contactId, ContactStatus s) {
+    final c = contactById(contactId);
+    if (c == null) return;
+    const depot = ContactStatus.depotVente;
+    final Contact next;
+    if (c.isPrivate) {
+      next = c.copyWith(status: s);
+    } else if (s == depot && c.status.combinesWithDepot) {
+      next = c.copyWith(alsoDepot: !c.alsoDepot);
+    } else if (s.combinesWithDepot && c.status == depot) {
+      next = c.copyWith(status: s, alsoDepot: true);
+    } else if (s == c.status && c.alsoDepot) {
+      // Partner and dépôt-vente: drop Partner, keep dépôt-vente.
+      next = c.copyWith(status: depot, alsoDepot: false);
+    } else {
+      next = c.copyWith(
+        status: s,
+        alsoDepot: s.combinesWithDepot && c.alsoDepot,
+      );
+    }
+    updateContact(next);
+  }
+
   /// Timeline text for a new status, after the contact's name.
   static String _statusMessage(Contact c) => switch (c.status) {
+    ContactStatus.onFile => 'is no longer a prospect',
     ContactStatus.lead when c.isPrivate => 'is now a lead',
     ContactStatus.lead => 'is back on the list to approach',
     ContactStatus.approached => 'was approached',
@@ -542,7 +648,11 @@ class CrmStore extends ChangeNotifier {
     ContactStatus.notInterested =>
       'is not interested'
           '${c.notInterestedReason == null ? '' : ' (${c.notInterestedReason!.label.toLowerCase()})'}',
+    ContactStatus.klant when c.alsoDepot =>
+      'is now a customer and sells on dépôt-vente',
     ContactStatus.klant => 'is now a customer',
+    ContactStatus.partner when c.alsoDepot =>
+      'is now a partner and sells on dépôt-vente',
     ContactStatus.partner => 'is now a partner',
     ContactStatus.depotVente => 'now sells on dépôt-vente',
   };
@@ -578,7 +688,8 @@ class CrmStore extends ChangeNotifier {
   }
 
   /// Records the offer made to a shop: dépôt-vente ([depot]) or own stock,
-  /// at [margin] percent. A shop still being approached becomes interested.
+  /// at [margin] percent. A shop not yet selling our bikes (being approached
+  /// or not a prospect) becomes interested.
   void makeOffer(
     String contactId, {
     required bool depot,
@@ -590,7 +701,7 @@ class CrmStore extends ChangeNotifier {
     _contacts[index] = c.copyWith(
       depotMargin: depot ? () => margin : null,
       stockMargin: depot ? null : () => margin,
-      status: c.status.isProspect ? ContactStatus.interested : null,
+      status: c.status.canBeWon ? ContactStatus.interested : null,
       notInterestedReason: () => null,
     );
     _log(
@@ -698,17 +809,26 @@ class CrmStore extends ChangeNotifier {
     _changed();
   }
 
-  /// A won deal turns a shop being approached into a partner (it buys for
-  /// its own stock) and a private lead into a customer. Partners,
-  /// dépôt-vente dealers and customers keep their status.
+  /// A won deal turns a shop not yet selling our bikes (being approached or
+  /// not a prospect) into a partner (it buys for its own stock) and a
+  /// private lead into a customer. A dépôt-vente dealer becomes a partner
+  /// that also sells on dépôt-vente. Partners and customers keep theirs.
   void _promoteContact(String contactId, DealStage stage) {
     final index = _contacts.indexWhere((c) => c.id == contactId);
     if (index < 0) return;
     final contact = _contacts[index];
-    if (stage == DealStage.gewonnen && contact.status.isProspect) {
+    if (stage == DealStage.gewonnen && contact.status.canBeWon) {
       _contacts[index] = contact.copyWith(
         status: contact.isPrivate ? ContactStatus.klant : ContactStatus.partner,
         notInterestedReason: () => null,
+      );
+      _log(contactId, _statusMessage(_contacts[index]));
+    } else if (stage == DealStage.gewonnen &&
+        contact.status == ContactStatus.depotVente) {
+      // A dépôt-vente dealer that buys for its own stock is both.
+      _contacts[index] = contact.copyWith(
+        status: ContactStatus.partner,
+        alsoDepot: true,
       );
       _log(contactId, _statusMessage(_contacts[index]));
     }
@@ -936,11 +1056,22 @@ class CrmStore extends ChangeNotifier {
     ];
     _bikes.addAll(placed);
     if (placed.isNotEmpty) {
-      _log(contactId, _placedMessage(placed));
-      // A shop being approached that takes bikes is a dépôt-vente dealer.
       final index = _contacts.indexWhere((c) => c.id == contactId);
-      if (index >= 0 && _contacts[index].status.isProspect) {
-        _contacts[index] = _contacts[index].copyWith(
+      final c = index < 0 ? null : _contacts[index];
+      if (c != null &&
+          !c.isPrivate &&
+          c.status.combinesWithDepot &&
+          !c.alsoDepot) {
+        // A partner or customer taking bikes now sells on dépôt-vente too
+        // (logged first, so the bikes show on top of the timeline).
+        _contacts[index] = c.copyWith(alsoDepot: true);
+        _log(contactId, 'now also sells on dépôt-vente');
+      }
+      _log(contactId, _placedMessage(placed));
+      // A shop not yet selling our bikes that takes some is a dépôt-vente
+      // dealer.
+      if (c != null && c.status.canBeWon) {
+        _contacts[index] = c.copyWith(
           status: ContactStatus.depotVente,
           notInterestedReason: () => null,
         );
@@ -1192,8 +1323,9 @@ class CrmStore extends ChangeNotifier {
   }
 
   /// Dealers with this status.
+  /// A partner that also sells on dépôt-vente counts for both.
   int countWithStatus(ContactStatus status) =>
-      contacts.where((c) => c.status == status).length;
+      contacts.where((c) => c.hasStatus(status)).length;
 
   /// Dealers added this month.
   int get contactsAddedThisMonth {
@@ -1233,6 +1365,8 @@ class CrmStore extends ChangeNotifier {
   }
 
   void _seedDemo() {
+    // The demo's shops to approach are meant to be on the board.
+    _prospectsSorted = true;
     final n = now();
     final today = dateOnly(n);
     DateTime daysAgo(int d, [int hour = 10]) =>

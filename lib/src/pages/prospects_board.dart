@@ -236,7 +236,8 @@ class ProspectCard extends StatelessWidget {
 }
 
 /// Actions for a shop being approached: log a contact, plan the next step,
-/// move it to another stage, make an offer or mark it as not interested.
+/// move it to another stage, make an offer, mark it as not interested or
+/// take it off the board.
 class ProspectMenu extends StatelessWidget {
   const ProspectMenu({super.key, required this.contact});
 
@@ -277,6 +278,10 @@ class ProspectMenu extends StatelessWidget {
         const PopupMenuItem(value: 'offer', child: Text('Make offer')),
         if (c.status != ContactStatus.notInterested)
           const PopupMenuItem(value: 'no', child: Text('Not interested')),
+        PopupMenuItem(
+          value: ContactStatus.onFile.name,
+          child: const Text('Remove from prospects'),
+        ),
         const PopupMenuItem(value: 'open', child: Text('Open')),
       ],
     );

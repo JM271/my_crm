@@ -195,7 +195,10 @@ void main() {
   });
 
   test('HubSpot stages map to Lead, Customer and Partner', () {
+    expect(statusFromLifecycle(''), ContactStatus.onFile);
+    expect(statusFromLifecycle('Not a prospect'), ContactStatus.onFile);
     expect(statusFromLifecycle('lead'), ContactStatus.lead);
+    expect(statusFromLifecycle('To approach'), ContactStatus.lead);
     expect(statusFromLifecycle('subscriber'), ContactStatus.lead);
     expect(statusFromLifecycle('customer'), ContactStatus.klant);
     expect(statusFromLifecycle('Partner'), ContactStatus.partner);

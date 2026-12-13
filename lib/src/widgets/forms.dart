@@ -170,13 +170,20 @@ class _ContactFormState extends State<_ContactForm> {
   late final _stockMargin = TextEditingController(
     text: _marginText(widget.existing?.stockMargin),
   );
-  late var _status = widget.existing?.status ?? ContactStatus.lead;
+  // A new dealer is not a prospect until you say so (New prospect, or a
+  // prospect stage here); a new private customer starts as a lead.
+  late var _status =
+      widget.existing?.status ??
+      (widget.kind == ContactKind.person
+          ? ContactStatus.lead
+          : ContactStatus.onFile);
 
   static String _marginText(double? m) =>
       m == null ? '' : formatMargin(m).replaceAll('%', '');
   late var _type = widget.existing?.type ?? ShopType.unknown;
   late var _source = widget.existing?.source;
   late var _reason = widget.existing?.notInterestedReason;
+  late var _alsoDepot = widget.existing?.alsoDepot ?? false;
 
   @override
   void dispose() {
@@ -221,6 +228,7 @@ class _ContactFormState extends State<_ContactForm> {
         stockMargin: _parseMargin(_stockMargin.text),
         source: _source,
         notInterestedReason: _reason,
+        alsoDepot: _alsoDepot,
       );
     } else {
       final depot = _parseMargin(_depotMargin.text);
@@ -231,6 +239,8 @@ class _ContactFormState extends State<_ContactForm> {
         source: () => _source,
         // Dropped by the store unless the shop is not interested.
         notInterestedReason: () => _reason,
+        // Dropped by the store unless the shop is a partner or customer.
+        alsoDepot: _alsoDepot,
         name: _name.text.trim(),
         type: _type,
         contactPerson: _person.text.trim(),
@@ -314,6 +324,16 @@ class _ContactFormState extends State<_ContactForm> {
             ],
             validator: (r) => r == null ? 'Choose a reason' : null,
             onChanged: (r) => setState(() => _reason = r),
+          ),
+        if (_status.combinesWithDepot)
+          CheckboxListTile(
+            value: _alsoDepot,
+            onChanged: (v) => setState(() => _alsoDepot = v ?? false),
+            title: const Text('Also sells on dépôt-vente'),
+            activeColor: accent,
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            dense: true,
           ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

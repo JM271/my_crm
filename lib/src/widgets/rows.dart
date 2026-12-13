@@ -141,7 +141,7 @@ class ContactRow extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 8),
-            StatusTag(status: contact.status, kind: contact.kind),
+            StatusTags(statuses: contact.statuses, kind: contact.kind),
             if (columns) ...[
               const SizedBox(width: 15),
               Tooltip(
