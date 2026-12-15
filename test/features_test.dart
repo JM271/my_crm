@@ -216,7 +216,7 @@ void main() {
         {for (final m in consignmentModels) m.name: m.price},
         {
           'Mooi': 2690,
-          'Brommer': 2490,
+          'Brommer': 2690,
           'Dapper Pro': 2490,
           'Storm': 2690,
           'Mini MS': 1850,
@@ -332,8 +332,8 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text('Place 10 bikes'), findsOneWidget);
-      // Retail 30,320 minus the standard 20% dépôt-vente margin.
-      expect(find.text('CHF 24,256'), findsOneWidget);
+      // Retail 30,520 minus the standard 20% dépôt-vente margin.
+      expect(find.text('CHF 24,416'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

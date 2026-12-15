@@ -680,7 +680,7 @@ class BikeEvent {
 /// per bike (CHF incl. VAT, as on molenstraat-fatbikes.ch).
 const consignmentModels = [
   (name: 'Mooi', price: 2690.0),
-  (name: 'Brommer', price: 2490.0),
+  (name: 'Brommer', price: 2690.0),
   (name: 'Dapper Pro', price: 2490.0),
   (name: 'Storm', price: 2690.0),
   (name: 'Mini MS', price: 1850.0),

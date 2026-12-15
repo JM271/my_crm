@@ -66,7 +66,7 @@ void main() {
       expect(consignmentRetail('Mooi'), 2690);
       expect(bikeMargin(bike('Mooi', 2152)), 20); // the standard rate
       expect(bikeMargin(bike('Storm', 2018)), 25);
-      expect(bikeMargin(bike('Brommer', 2100)), 15.7); // agreed by hand
+      expect(bikeMargin(bike('Brommer', 2100)), 21.9); // agreed by hand
       expect(bikeMargin(bike('E-Fatbike 26″', 2500)), isNull); // not listed
     });
 
